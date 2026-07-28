@@ -124,7 +124,6 @@ def test_envwrap_annotations(monkeypatch):
 
 
 def test_envwrap_bool(monkeypatch):
-    """Test @envwrap with bool values"""
     monkeypatch.setenv('FUNC_default_true', "False")
     monkeypatch.setenv('FUNC_default_false', "1")
     monkeypatch.setenv('FUNC_annotated', "0")
