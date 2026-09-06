@@ -80,9 +80,9 @@ classifiers = [
 dependencies = ['colorama; platform_system == "Windows"']
 
 [project.optional-dependencies]
-discord = ['requests', 'envwrap']
-slack = ['slack-sdk', 'envwrap']
-telegram = ['requests', 'envwrap']
+discord = ['requests', 'envwrap~=1.1']
+slack = ['slack-sdk', 'envwrap~=1.1']
+telegram = ['requests', 'envwrap~=1.1']
 notebook = ['ipywidgets>=6']
 
 [project.scripts]
