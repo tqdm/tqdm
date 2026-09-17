@@ -1403,6 +1403,18 @@ def test_external_write(tmp_file):
     assert "3/3" in res
 
 
+@mark.parametrize("nolock", [False, True])
+def test_external_write_error(tmp_file, nolock):
+    error = ValueError("external write failed")
+    with tqdm(total=3, file=tmp_file, bar_format="{n}/{total}"):
+        with raises(ValueError) as exc:
+            with tqdm.external_write_mode(file=tmp_file, nolock=nolock):
+                tmp_file.write("message\n")
+                raise error
+        assert exc.value is error
+        assert tmp_file.getvalue().endswith("\r0/3")
+
+
 def test_numeric_unit_scale(caperr):
     for _ in tqdm(range(9), unit_scale=9, miniters=1, mininterval=0):
         pass
