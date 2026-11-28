@@ -1391,6 +1391,13 @@ def test_file_redirection(tmp_file, monkeypatch):
     assert "3/3" in res
 
 
+def test_file_redirection_bytes(tmp_file):
+    dummy = DummyTqdmFile(tmp_file)
+    dummy.write(b"caf\xc3")
+    dummy.write(b"\xa9\n")
+    assert tmp_file.getvalue() == "caf\u00e9\n"
+
+
 def test_external_write(tmp_file):
     # Redirect stdout to tqdm.write()
     for _ in trange(3, file=tmp_file):
