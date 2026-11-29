@@ -470,7 +470,7 @@ class tqdm(Comparable):
         last_len = [0]
 
         def print_status(s):
-            if type(s) is not str:
+            if not isinstance(s, str):
                 s = str(s)
             len_s = disp_len(s)
             prev_len = last_len[0]
@@ -725,7 +725,7 @@ class tqdm(Comparable):
             if not prefix:
                 bar_format = bar_format.replace("{desc}: ", '')
 
-            if (type(bar_format) is str and '{bar}' in bar_format
+            if (isinstance(bar_format, str) and '{bar}' in bar_format
                     and '{{' not in bar_format and '}}' not in bar_format
                     and '{bar:' not in bar_format and '{bar!' not in bar_format
                     and '{bar.' not in bar_format and '{bar[' not in bar_format):
@@ -767,7 +767,7 @@ class tqdm(Comparable):
                            max(1, ncols - disp_len(nobar)) if ncols else 10,
                            charset=Bar.ASCII if ascii is True else ascii or Bar.UTF,
                            colour=colour)
-            if type(bar_format) is not str and (
+            if not isinstance(bar_format, str) and (
                     not _is_ascii(full_bar.charset) and _is_ascii(bar_format)):
                 bar_format = str(bar_format)
             res = bar_format.format(bar=full_bar, **format_dict)
