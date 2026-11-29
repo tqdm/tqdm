@@ -50,7 +50,7 @@ def test_envwrap_types(monkeypatch):
     def nofallback(number=None, string=None):
         return number, string
 
-    assert 1, "1" == nofallback()
+    assert (1, "1") == nofallback()
 
 
 def test_envwrap_required_parameters(monkeypatch):
@@ -72,4 +72,4 @@ def test_envwrap_annotations(monkeypatch):
     def annotated(number: Union[int, float] = None, string: int = None):
         return number, string
 
-    assert 1.1, "1.1" == annotated()
+    assert (1.1, "1.1") == annotated()
