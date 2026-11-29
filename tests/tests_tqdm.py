@@ -1398,12 +1398,32 @@ def test_file_redirection_bytes(tmp_file):
     assert tmp_file.getvalue() == "caf\u00e9\n"
 
 
+def test_file_redirection_bytes_ascii(tmp_file):
+    dummy = DummyTqdmFile(tmp_file)
+    dummy.write(b"hello\n")
+    assert tmp_file.getvalue() == "hello\n"
+
+
+def test_file_redirection_bytes_partial(tmp_file):
+    dummy = DummyTqdmFile(tmp_file)
+    dummy.write(b"partial")
+    dummy.__del__()
+    assert tmp_file.getvalue() == "partial"
+
+
 def test_file_redirection_binary_stream():
     stream = BytesIO()
     dummy = DummyTqdmFile(stream)
     dummy.write(b"caf\xc3")
     dummy.write(b"\xa9\n")
     assert stream.getvalue() == b"caf\xc3\xa9\n"
+
+
+def test_file_redirection_binary_stream_ascii():
+    stream = BytesIO()
+    dummy = DummyTqdmFile(stream)
+    dummy.write(b"hello\n")
+    assert stream.getvalue() == b"hello\n"
 
 
 def test_file_redirection_binary_stream_partial():
