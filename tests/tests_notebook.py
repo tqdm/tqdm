@@ -9,7 +9,6 @@ def test_notebook_disabled_description():
         t.set_description("description")
 
 
-
 def test_notebook_numeric_ncols_uses_character_width():
     importorskip('ipywidgets')
 
