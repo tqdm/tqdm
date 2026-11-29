@@ -65,7 +65,7 @@ def envwrap(name, app="", types=None, is_method=False):
                         pass
                     else:
                         break
-            elif param.default is not None:  # type of default value
+            elif param.default is not param.empty and param.default is not None:
                 overrides[k] = type(param.default)(overrides[k])
             else:
                 try:  # `types` fallback
