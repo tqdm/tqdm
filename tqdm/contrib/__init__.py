@@ -23,6 +23,7 @@ class DummyTqdmFile(ObjectWrapper):
     def _write(self, s, nolock=False):
         end = b"" if isinstance(s, bytes) else ""
         try:
+            # Preserve bytes for binary streams.
             tqdm.write(s, end=end, file=self._wrapped, nolock=nolock)
         except TypeError:
             if not isinstance(s, bytes):
