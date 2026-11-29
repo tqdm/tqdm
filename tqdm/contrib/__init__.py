@@ -21,10 +21,14 @@ class DummyTqdmFile(ObjectWrapper):
         self._buf = []
 
     def _write(self, s, nolock=False):
-        if isinstance(s, bytes):
+        end = b"" if isinstance(s, bytes) else ""
+        try:
+            tqdm.write(s, end=end, file=self._wrapped, nolock=nolock)
+        except TypeError:
+            if not isinstance(s, bytes):
+                raise
             encoding = getattr(self._wrapped, 'encoding', None) or 'utf-8'
-            s = s.decode(encoding)
-        tqdm.write(s, end="", file=self._wrapped, nolock=nolock)
+            tqdm.write(s.decode(encoding), end="", file=self._wrapped, nolock=nolock)
 
     def write(self, x, nolock=False):
         nl = b"\n" if isinstance(x, bytes) else "\n"
