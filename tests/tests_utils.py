@@ -53,6 +53,17 @@ def test_envwrap_types(monkeypatch):
     assert 1, "1" == nofallback()
 
 
+def test_envwrap_required_parameters(monkeypatch):
+    monkeypatch.setenv('FUNC_NUMBER', "3")
+    monkeypatch.setenv('FUNC_LABEL', "batch")
+
+    @envwrap("func", types={'number': int})
+    def func(number, label):
+        return number, label
+
+    assert func() == (3, "batch")
+
+
 def test_envwrap_annotations(monkeypatch):
     monkeypatch.setenv('FUNC_number', "1.1")
     monkeypatch.setenv('FUNC_string', "1.1")
