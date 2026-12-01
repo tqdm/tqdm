@@ -1283,14 +1283,12 @@ def test_len():
 
 def test_length_hint_for_unsized_iterables():
     with tqdm(iter(range(3)), total=10, disable=True) as t:
-        with raises(TypeError):
-            len(t)
+        raises(TypeError, len, t)
         assert length_hint(t) == 3
         assert list(t) == [0, 1, 2]
 
     with tqdm((i for i in range(3)), total=10, disable=True) as t:
-        with raises(TypeError):
-            len(t)
+        raises(TypeError, len, t)
         assert length_hint(t) == 10
         assert list(t) == [0, 1, 2]
 
