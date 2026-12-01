@@ -4,6 +4,7 @@ import re
 import sys
 from importlib import import_module
 from io import BytesIO, IOBase
+from operator import length_hint
 
 from pytest import importorskip, mark, raises, warns
 
@@ -1278,6 +1279,28 @@ def test_len():
     np = importorskip('numpy')
     with tqdm(np.zeros((3, 4))) as t:
         assert len(t) == 3
+
+
+def test_length_hint_for_unsized_iterables():
+    with tqdm(iter(range(3)), total=10, disable=True) as t:
+        with raises(TypeError):
+            len(t)
+        assert length_hint(t) == 3
+        assert list(t) == [0, 1, 2]
+
+    with tqdm((i for i in range(3)), total=10, disable=True) as t:
+        with raises(TypeError):
+            len(t)
+        assert length_hint(t) == 10
+        assert list(t) == [0, 1, 2]
+
+    with tqdm(range(3), total=10, disable=True) as t:
+        assert len(t) == 3
+    with tqdm(total=10, disable=True) as t:
+        assert len(t) == 10
+
+    with tqdm((i for i in range(3)), disable=True) as t:
+        assert length_hint(t, 7) == 7
 
 
 def test_autodisable_nonTTY(caperr):

@@ -12,6 +12,7 @@ from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from numbers import Number
+from operator import index, length_hint
 from time import time
 from warnings import warn
 from weakref import WeakSet
@@ -1115,12 +1116,20 @@ class tqdm(Comparable):
         return bool(self.iterable)
 
     def __len__(self):
-        return (
-            self.total if self.iterable is None
-            else self.iterable.shape[0] if hasattr(self.iterable, "shape")
-            else len(self.iterable) if hasattr(self.iterable, "__len__")
-            else self.iterable.__length_hint__() if hasattr(self.iterable, "__length_hint__")
-            else getattr(self, "total", None))
+        if self.iterable is None:
+            return self.total
+        if hasattr(self.iterable, "shape"):
+            return self.iterable.shape[0]
+        return len(self.iterable)
+
+    def __length_hint__(self):
+        hint = length_hint(self.iterable, -1)
+        if hint >= 0:
+            return hint
+        try:
+            return max(0, index(self.total))
+        except TypeError:
+            return NotImplemented
 
     def __reversed__(self):
         try:
