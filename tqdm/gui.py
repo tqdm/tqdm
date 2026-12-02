@@ -48,7 +48,7 @@ class tqdm_gui(std_tqdm):  # pragma: no cover
         self.mininterval = max(self.mininterval, 0.5)
         self.fig, ax = plt.subplots(figsize=(9, 2.2))
         # self.fig.subplots_adjust(bottom=0.2)
-        total = self.__len__()  # avoids TypeError on None #971
+        total = self.total
         if total is not None:
             self.xdata = []
             self.ydata = []
