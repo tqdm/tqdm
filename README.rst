@@ -506,6 +506,10 @@ Extra CLI Options
     If true, will treat input as total elapsed iterations,
     i.e. numbers to assign to ``self.n``. Note that this is slow
     (~2e5 it/s) since every input must be decoded as a number.
+* initial_from_input  : bool, optional
+    With ``--update-to``, use the first input value as the starting count.
+    The first value is still passed through to stdout.
+    Cannot be combined with ``--initial``.
 * null  : bool, optional  
     If true, will discard input (no stdout).
 * manpath  : str, optional  

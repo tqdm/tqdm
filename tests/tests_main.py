@@ -139,6 +139,36 @@ def test_main_misc_options(capsysbinary, monkeypatch):
     assert (str(N / 2.0) + "it").encode() not in err
 
 
+@mark.parametrize("delim", [b"\n", b";"])
+def test_initial_from_input(capsysbinary, monkeypatch, delim):
+    data = delim.join([b"37.5", b"42.5"])
+    monkeypatch.setattr(sys, "stdin", BytesIO(data))
+    args = ["--update-to", "--initial-from-input", "--total", "100",
+            "--mininterval", "0", "--miniters", "1",
+            "--bar-format", "{n_fmt}/{total_fmt}"]
+    if delim != b"\n":
+        args += ["--delim", delim.decode(), "--buf-size", "2"]
+    main(sys.stderr, args)
+    out, err = capsysbinary.readouterr()
+    assert out == data
+    assert err.lstrip(b"\r").startswith(b"37.5/100")
+    assert b"42.5/100" in err
+
+
+def test_initial_from_empty_input(capsysbinary, monkeypatch):
+    monkeypatch.setattr(sys, "stdin", BytesIO())
+    main(sys.stderr, ["--update-to", "--initial-from-input"])
+    assert capsysbinary.readouterr() == (b"", b"")
+
+
+@mark.parametrize("args", [["--update"], ["--update-to", "--initial=0"]])
+def test_initial_from_input_conflicts(capsysbinary, monkeypatch, args):
+    monkeypatch.setattr(sys, "stdin", ["37\n"])
+    with raises(TqdmKeyError, match="--initial-from-input"):
+        main(sys.stderr, ["--initial-from-input"] + args)
+    assert norm(capsysbinary.readouterr().out) == b"37\n"
+
+
 @mark.slow
 @mark.skipif(IS_WIN, reason="no man pages on windows")
 def test_manpath(tmp_path):

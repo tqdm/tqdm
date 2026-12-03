@@ -220,6 +220,13 @@ assign to \f[CR]self.n\f[R].
 Note that this is slow (\(ti2e5 it/s) since every input must be decoded
 as a number.
 .TP
+\-\-initial\-from\-input
+bool, optional.
+With \f[CR]\-\-update\-to\f[R], use the first input value as the
+starting count.
+The first value is still passed through to stdout.
+Cannot be combined with \f[CR]\-\-initial\f[R].
+.TP
 \-\-null
 bool, optional.
 If true, will discard input (no stdout).
