@@ -5,6 +5,7 @@ import logging
 import re
 import sys
 from ast import literal_eval
+from contextlib import ExitStack
 from textwrap import indent
 
 from .std import TqdmKeyError, TqdmTypeError, tqdm
@@ -142,6 +143,10 @@ CLI_EXTRA_DOC = r"""
         If true, will treat input as total elapsed iterations,
         i.e. numbers to assign to `self.n`. Note that this is slow
         (~2e5 it/s) since every input must be decoded as a number.
+    initial_from_input  : bool, optional
+        With `--update-to`, use the first input value as the starting count.
+        The first value is still passed through to stdout.
+        Cannot be combined with `--initial`.
     null  : bool, optional
         If true, will discard input (no stdout).
     manpath  : str, optional
@@ -236,6 +241,9 @@ Options:
         update_to = tqdm_args.pop('update_to', False)
         if sum((delim_per_char, update, update_to)) > 1:
             raise TqdmKeyError("Can only have one of --bytes --update --update_to")
+        initial_from_input = tqdm_args.pop('initial_from_input', False)
+        if initial_from_input and (not update_to or 'initial' in tqdm_args):
+            raise TqdmKeyError("--initial-from-input requires --update-to and no --initial")
     except Exception:
         fp.write("\nError:\n" + help_short)
         stdin, stdout_write = sys.stdin, sys.stdout.write
@@ -291,6 +299,24 @@ Options:
             log.debug(tqdm_args)
             with tqdm(**tqdm_args) as t:
                 posix_pipe(stdin, stdout, '', buf_size, t.update)
+        elif initial_from_input:
+            with ExitStack() as stack:
+                t = None
+
+                def callback(i):
+                    nonlocal t
+                    value = literal_eval(i.decode())
+                    if t is None:
+                        t = stack.enter_context(tqdm(initial=value, **tqdm_args))
+                    else:
+                        t.update(value - t.n)
+
+                if delim == b'\\n':
+                    for i in stdin:
+                        stdout.write(i)
+                        callback(i)
+                else:
+                    posix_pipe(stdin, stdout, delim, buf_size, callback, False)
         elif delim == b'\\n':
             log.debug(tqdm_args)
             write = stdout.write
