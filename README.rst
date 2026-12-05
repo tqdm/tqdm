@@ -770,6 +770,19 @@ Points to remember when using ``{postfix[...]}`` in the ``bar_format`` string:
   object. To prevent this behaviour, insert an extra item into the dictionary
   where the key is not a string.
 
+Replacing ``bar_format`` replaces the whole default layout, so include
+``{postfix}`` explicitly when you still want the postfix displayed. For
+example:
+
+.. code:: python
+
+    from tqdm import tqdm
+
+    with tqdm(total=10, postfix={"loss": 0.1},
+              bar_format="{l_bar}{bar}| {n_fmt}/{total_fmt}{postfix}") as bar:
+        for _ in range(10):
+            bar.update()
+
 Additional ``bar_format`` parameters may also be defined by overriding
 ``format_dict``, and the bar itself may be modified using ``ascii``:
 
