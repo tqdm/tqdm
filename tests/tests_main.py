@@ -139,6 +139,20 @@ def test_main_misc_options(capsysbinary, monkeypatch):
     assert (str(N / 2.0) + "it").encode() not in err
 
 
+def test_main_option_values_with_dashes(capsysbinary, monkeypatch):
+    """option values may contain words starting with `-` (e.g. `--desc "run -x"`)"""
+    monkeypatch.setattr(sys, 'stdin', [b'a\n', b'b\n'])
+    main(sys.stderr, ['--desc', 'run -x --y', '--total', '2'])
+    out, err = capsysbinary.readouterr()
+    assert norm(out) == b'a\nb\n'
+    assert b"run -x --y" in err and b"2/2" in err
+
+    monkeypatch.setattr(sys, 'stdin', [b'a\n', b'b\n'])
+    main(sys.stderr, ['--desc=run -x', '--total=2'])
+    out, err = capsysbinary.readouterr()
+    assert b"run -x" in err and b"2/2" in err
+
+
 @mark.slow
 @mark.skipif(IS_WIN, reason="no man pages on windows")
 def test_manpath(tmp_path):
