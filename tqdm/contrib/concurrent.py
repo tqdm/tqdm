@@ -176,8 +176,10 @@ def thread_map(fn, *iterables, **tqdm_kwargs):
     thread_name_prefix  : str, optional
         Passed to `concurrent.futures.ThreadPoolExecutor` [default: ''].
     timeout  : int or float, optional
-        Seconds to wait before raising `TimeoutError` if `__next__` is called and the
-        result isn't available. [default: None].
+        Deadline in seconds from the call to `Executor.map` [default: None].
+        An unavailable result past the deadline raises `TimeoutError`.
+        Executor shutdown waits for running tasks before the exception
+        reaches the caller.
     buffersize  : int, optional
         Requires Python>=3.14 [default: None].
     tqdm_class  : optional
@@ -226,8 +228,10 @@ def process_map(fn, *iterables, lock_name="mp_lock", **tqdm_kwargs):
     max_workers  : int, optional
         Maximum number of workers to spawn; passed to `concurrent.futures.ProcessPoolExecutor`.
     timeout  : int or float, optional
-        Seconds to wait before raising `TimeoutError` if `__next__` is called and the
-        result isn't available. [default: None].
+        Deadline in seconds from the call to `Executor.map` [default: None].
+        An unavailable result past the deadline raises `TimeoutError`.
+        Executor shutdown waits for running tasks before the exception
+        reaches the caller.
     chunksize  : int, optional
         Approximate size of chunks sent to worker processes; passed to
         `concurrent.futures.ProcessPoolExecutor.map`. [default: 1].
