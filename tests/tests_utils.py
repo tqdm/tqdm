@@ -1,10 +1,36 @@
+import os
+import subprocess
+import sys
 from ast import literal_eval
 from collections import defaultdict
 from typing import Union  # py<3.10
 
-from pytest import warns
+from pytest import importorskip, warns
 
 from tqdm.utils import envwrap
+
+
+def test_import_keeps_redirected_stdout_clean():
+    importorskip("colorama", minversion="0.4.6")
+    result = subprocess.run(
+        [sys.executable, "-c", """
+import importlib.metadata
+import sys
+
+import colorama
+
+# Exercise tqdm's Windows initialization on every test platform.
+sys.platform = 'win32'
+import tqdm
+
+print('probe')
+"""],
+        capture_output=True, check=True, text=True, timeout=10,
+        env={**os.environ, 'PYCHARM_HOSTED': '1'},
+    )
+
+    assert result.stdout == 'probe\n'
+    assert result.stderr == ''
 
 
 def test_envwrap_deprecated(monkeypatch):

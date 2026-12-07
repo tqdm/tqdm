@@ -78,7 +78,7 @@ classifiers = [
     "Topic :: System :: Shells",
     "Topic :: Terminals",
     "Topic :: Utilities"]
-dependencies = ['colorama; platform_system == "Windows"']
+dependencies = ['colorama>=0.4.6; platform_system == "Windows"']
 
 [project.optional-dependencies]
 discord = ["requests", "envwrap"]
