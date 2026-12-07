@@ -2,9 +2,9 @@ import logging
 import subprocess  # nosec
 import sys
 from io import BytesIO
-from os import linesep
+from os import environ, linesep
 
-from pytest import mark, raises
+from pytest import importorskip, mark, raises
 
 from tqdm.cli import TqdmKeyError, TqdmTypeError, main
 from tqdm.utils import IS_WIN
@@ -13,6 +13,30 @@ from tqdm.utils import IS_WIN
 def norm(bytestr):
     """Normalise line endings."""
     return bytestr if linesep == "\n" else bytestr.replace(linesep.encode(), b"\n")
+
+
+def test_import_keeps_redirected_stdout_clean():
+    importorskip("colorama", minversion="0.4.6")
+    # Use a fresh interpreter to check output written by exit handlers.
+    result = subprocess.run(  # nosec B603
+        [sys.executable, "-c", """
+import importlib.metadata
+import sys
+
+import colorama
+
+# Load platform-dependent modules above before simulating Windows for tqdm.
+sys.platform = 'win32'
+import tqdm
+
+print('probe')
+"""],
+        capture_output=True, check=True, text=True, timeout=10,
+        env={**environ, 'PYCHARM_HOSTED': '1'},
+    )
+
+    assert result.stdout == 'probe\n'
+    assert result.stderr == ''
 
 
 @mark.slow
