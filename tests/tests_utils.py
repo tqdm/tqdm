@@ -6,7 +6,6 @@ from pytest import warns
 
 from tqdm.utils import disp_len, disp_trim, envwrap
 
-
 LINK_ST = "\x1b]8;;https://example.com\x1b\\docs\x1b]8;;\x1b\\"
 LINK_BEL = "\x1b]8;;https://example.com\x07docs\x1b]8;;\x07"
 LINK_ID = "\x1b]8;id=foo;https://example.com\x1b\\docs\x1b]8;;\x1b\\"
