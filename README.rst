@@ -293,6 +293,10 @@ benefit from ``tqdm``'s ``--update`` and ``--update_to`` flags:
     $ seq 10 | tqdm --update --null  # 1 + 2 + ... + 10 = 55 iterations
     55it [00:00, 90006.52it/s]
 
+Run it now, within your browser:
+
+https://env.now/bash+python/gh/tqdm/tqdm?entrypoint=bootup.run
+
 FAQ and Known Issues
 --------------------
 

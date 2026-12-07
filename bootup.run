@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+# Copy a real source file through the CLI and verify the bytes.
+copy_path=$(mktemp)
+trap 'rm -f "$copy_path"' 0
+trap 'exit 1' 1 2 15
+
+# The optional monitor thread is unavailable in this browser runtime.
+python3 -c 'from tqdm import tqdm; tqdm.monitor_interval = 0; from tqdm.cli import main; main()' \
+    --bytes --total "$(wc -c < tqdm/std.py)" --desc 'Copying source' \
+    < tqdm/std.py > "$copy_path"
+
+python3 - "$copy_path" <<'PY'
+from pathlib import Path
+import sys
+
+assert Path("tqdm/std.py").read_bytes() == Path(sys.argv[1]).read_bytes()
+print("Source copy verified")
+PY
