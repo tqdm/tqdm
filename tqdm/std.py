@@ -829,8 +829,8 @@ class tqdm(Comparable):
                 except ImportError:  # pragma: no cover
                     _Rolling_and_Expanding = None
         try:  # pandas>=0.25.0
-            from pandas.core.groupby.generic import SeriesGroupBy  # , NDFrameGroupBy
-            from pandas.core.groupby.generic import DataFrameGroupBy
+            from pandas.core.groupby.generic import (  # , NDFrameGroupBy
+                DataFrameGroupBy, SeriesGroupBy)
         except ImportError:  # pragma: no cover
             try:  # pandas>=0.23.0
                 from pandas.core.groupby.groupby import DataFrameGroupBy, SeriesGroupBy

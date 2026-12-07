@@ -37,14 +37,12 @@ if True:  # pragma: no cover
 
     try:  # IPython 4.x / 3.x
         if IPY == 32:
-            from IPython.html.widgets import HTML
+            from IPython.html.widgets import HTML, HBox
             from IPython.html.widgets import FloatProgress as IProgress
-            from IPython.html.widgets import HBox
             IPY = 3
         else:
-            from ipywidgets import HTML
+            from ipywidgets import HTML, HBox
             from ipywidgets import FloatProgress as IProgress
-            from ipywidgets import HBox
     except ImportError:
         try:  # IPython 2.x
             from IPython.html.widgets import HTML
