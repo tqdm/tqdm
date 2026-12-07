@@ -295,7 +295,9 @@ benefit from ``tqdm``'s ``--update`` and ``--update_to`` flags:
 
 Run it now, within your browser:
 
-https://env.now/bash+python/gh/tqdm/tqdm?entrypoint=bootup.run
+.. image:: https://env.now/badges/run-now.svg
+   :target: https://env.now/bash+python/gh/tqdm/tqdm?entrypoint=bootup.run
+   :alt: Run now on env.now
 
 FAQ and Known Issues
 --------------------
