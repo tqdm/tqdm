@@ -270,9 +270,15 @@ class tqdm_notebook(std_tqdm):
         # since this could be a shared bar which the user will `reset()`
 
     def close(self):
-        if self.disable:
+        # guard against partially-initialised instances (see GH #1668):
+        # __del__ calls close() even when __init__ failed before `disp`
+        # was set (e.g. ipywidgets missing, so status_printer raises).
+        if getattr(self, 'disable', True):
             return
         super().close()
+        if not hasattr(self, 'disp'):
+            # __init__ did not reach the widget-bar setup
+            return
         # Try to detect if there was an error or KeyboardInterrupt
         # in manual mode: if n < total, things probably got wrong
         if self.total and self.n < self.total:

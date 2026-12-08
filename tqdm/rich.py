@@ -117,11 +117,15 @@ class tqdm_rich(std_tqdm):  # pragma: no cover
         self._task_id = self._prog.add_task(self.desc or "", **d)
 
     def close(self):
-        if self.disable:
+        # guard against partially-initialised instances (see GH #1668):
+        # __del__ calls close() even when __init__ failed before `_prog`
+        # was created, leaving it unset.
+        if getattr(self, 'disable', True):
             return
         self.display()  # print 100%, vis #1306
         super().close()
-        self._prog.__exit__(None, None, None)
+        if hasattr(self, '_prog'):
+            self._prog.__exit__(None, None, None)
 
     def clear(self, *_, **__):
         pass

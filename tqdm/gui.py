@@ -86,7 +86,10 @@ class tqdm_gui(std_tqdm):  # pragma: no cover
         self.ax = ax
 
     def close(self):
-        if self.disable:
+        # guard against partially-initialised instances (see GH #1668):
+        # __del__ calls close() even when __init__ failed part-way
+        # (e.g. creating the figure raised), leaving `fig`/`wasion` unset.
+        if getattr(self, 'disable', True):
             return
 
         self.disable = True
@@ -94,10 +97,14 @@ class tqdm_gui(std_tqdm):  # pragma: no cover
         with self.get_lock():
             self._instances.remove(self)
 
+        if not hasattr(self, 'fig'):
+            # __init__ failed before the figure was created
+            return
+
         # Restore toolbars
         self.mpl.rcParams['toolbar'] = self.toolbar
         # Return to non-interactive mode
-        if not self.wasion:
+        if not getattr(self, 'wasion', True):
             self.plt.ioff()
         if self.leave:
             self.display()
