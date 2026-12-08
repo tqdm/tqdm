@@ -135,7 +135,10 @@ class tqdm_telegram(tqdm_auto):  # pylint: disable=inconsistent-mro
             self.tgio.write("")
 
     def close(self):
-        if self.disable:
+        # guard against partially-initialised instances (see GH #1668):
+        # __del__ calls close() even when __init__ failed in TelegramIO,
+        # before super().__init__() set `disable`.
+        if getattr(self, 'disable', True):
             return
         super().close()
         if not (self.leave or (self.leave is None and self.pos == 0)):

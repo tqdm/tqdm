@@ -99,13 +99,20 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
             self._tk_window.grab_set()
 
     def close(self):
-        if self.disable:
+        # guard against partially-initialised instances (see GH #1668):
+        # __del__ calls close() even when __init__ failed before the
+        # window was created (e.g. no display), leaving `_tk_window` unset.
+        if getattr(self, 'disable', True):
             return
 
         self.disable = True
 
         with self.get_lock():
             self._instances.remove(self)
+
+        if not hasattr(self, '_tk_window'):
+            # __init__ failed before the window was created
+            return
 
         def _close():
             self._tk_window.after('idle', self._tk_window.destroy)
