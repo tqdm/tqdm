@@ -10,6 +10,7 @@ from pytest import importorskip, mark, raises, warns
 from tqdm import TqdmDeprecationWarning, TqdmWarning, tqdm, trange
 from tqdm.contrib import DummyTqdmFile
 from tqdm.std import EMA, Bar
+from tqdm.utils import disp_len
 
 nt_and_no_colorama = False
 if os.name == 'nt':
@@ -255,6 +256,26 @@ def test_format_meter():
     # no trimming when ncols=0 or None
     assert format_meter(1, 100, 12, ncols=None, bar_format="{desc}", prefix=long_desc) == long_desc
     assert format_meter(1, None, 12, ncols=0, bar_format="{desc}", prefix=long_desc) == long_desc
+
+
+def test_format_meter_osc8_link():
+    # an OSC 8 hyperlink in the description has the same visible width
+    # as its label, so the bar and counter are laid out identically
+    link = "\x1b]8;;https://example.com\x1b\\docs\x1b]8;;\x1b\\"
+    plain = tqdm.format_meter(
+        1, 2, 1, ncols=35, prefix="docs",
+        bar_format="{desc}: {bar}| {n}/{total}")
+    linked = tqdm.format_meter(
+        1, 2, 1, ncols=35, prefix=link,
+        bar_format="{desc}: {bar}| {n}/{total}")
+    assert linked == link + plain[len("docs"):]
+    assert disp_len(linked) == disp_len(plain)
+    # the link survives whole, even when the meter has to be trimmed
+    short = tqdm.format_meter(
+        1, 2, 1, ncols=10, prefix=link,
+        bar_format="{desc}: {bar}| {n}/{total}")
+    assert disp_len(short) == 10
+    assert short.startswith(link)
 
 
 def test_ANSI_escape_codes():
@@ -1198,7 +1219,7 @@ def test_refresh(caperr):
 
 def test_disabled_repr(capsys):
     with tqdm(total=10, disable=True) as t:
-        str(t)
+        str(t)  # noqa: B018
         t.update()
         print(t)
     out, err = capsys.readouterr()

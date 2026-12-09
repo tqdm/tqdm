@@ -15,7 +15,14 @@ _range, _unich, _unicode, _basestring = range, chr, str, str
 CUR_OS = sys.platform
 IS_WIN = any(CUR_OS.startswith(i) for i in ['win32', 'cygwin'])
 IS_NIX = any(CUR_OS.startswith(i) for i in ['aix', 'linux', 'darwin', 'freebsd'])
-RE_ANSI = re.compile(r"\x1b\[[;\d]*[A-Za-z]")
+RE_ANSI = re.compile(
+    r"\x1b\[[;\d]*[A-Za-z]"  # CSI sequences
+    r"|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")  # OSC sequences, BEL- or ST-terminated
+# CSI sequences only (used to decide whether an SGR reset is required)
+RE_CSI = re.compile(r"\x1b\[[;\d]*[A-Za-z]")
+# OSC 8 hyperlink: ESC ] 8 ; params ; URI (BEL | ST); an empty URI closes the link
+RE_OSC8 = re.compile(r"\x1b\]8;[^;\x07\x1b]*;([^\x07\x1b]*)(?:\x07|\x1b\\)")
+OSC8_CLOSE = "\x1b]8;;\x1b\\"
 
 try:
     if IS_WIN:
@@ -304,6 +311,15 @@ def _text_width(s):
     return sum(2 if east_asian_width(ch) in 'FW' else 1 for ch in str(s))
 
 
+def _osc8_link_open(data):
+    """True if `data` ends with an unclosed OSC 8 hyperlink."""
+    link_open = False
+    for match in RE_OSC8.finditer(data):
+        # a non-empty URI opens a link, an empty one closes it
+        link_open = bool(match.group(1))
+    return link_open
+
+
 def disp_len(data):
     """
     Returns the real on-screen length of a string which may contain
@@ -322,7 +338,14 @@ def disp_trim(data, length):
     ansi_present = bool(RE_ANSI.search(data))
     while disp_len(data) > length:  # carefully delete one char at a time
         data = data[:-1]
-    if ansi_present and bool(RE_ANSI.search(data)):
-        # assume ANSI reset is required
+    if not ansi_present or not RE_ANSI.search(data):
+        return data
+    if _osc8_link_open(data):
+        # trimming removed the link terminator: close the hyperlink
+        # before anything printed after it is swallowed into the link
+        data += OSC8_CLOSE
+    if RE_CSI.search(data):
+        # assume ANSI reset is required (OSC sequences alone set no
+        # SGR attributes, so they need no reset)
         return data if data.endswith("\033[0m") else data + "\033[0m"
     return data
