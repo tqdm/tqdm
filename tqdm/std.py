@@ -1499,7 +1499,21 @@ class tqdm(Comparable):
 
         if pos:
             self.moveto(pos)
-        self.sp(self.__str__() if msg is None else msg)
+        _msg = self.__str__() if msg is None else msg
+        try:
+            self.sp(_msg)
+        except UnicodeEncodeError:
+            # Some file-like objects (e.g. wrappers which report the encoding
+            # of one stream while also writing to another) cannot encode
+            # unicode even though `file.encoding` suggests otherwise.
+            # Fall back to ascii characters instead of crashing.
+            if not self.ascii:
+                self.ascii = True
+                _msg = self.__str__() if msg is None else msg
+            try:
+                self.sp(_msg)
+            except UnicodeEncodeError:
+                self.sp(_msg.encode('ascii', 'replace').decode('ascii'))
         if pos:
             self.moveto(-pos)
         return True
