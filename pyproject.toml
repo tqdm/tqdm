@@ -131,73 +131,57 @@ omit = [
 show_missing = true
 
 [tool.tox]
-legacy_tox_ini = """
-[tox]
-min_version=4
-envlist=3.{10,11,12,13,14,15}{,-tf}{,-keras}, perf, check
-isolated_build=True
+requires = ['tox>=4.43']
+env_list = [
+    {prefix = '3.', start = 10, stop = 15},
+    {product = [{prefix = '3.', start = 10, stop = 15}, ['tf', 'keras', 'tf-keras']]},
+    'perf',
+    'check',
+]
+isolated_build = true
 
-[gh]
-python=
-    3.10 = 3.10
-    3.11 = 3.11
-    3.12 = 3.12
-    3.13 = 3.13
-    3.14 = 3.14-tf,3.14-tf-keras
-    3.15 = 3.15
+[tool.tox.gh.python]
+'3.10' = ['3.10']
+'3.11' = ['3.11']
+'3.12' = ['3.12']
+'3.13' = ['3.13']
+'3.14' = ['3.14-tf', '3.14-tf-keras']
+'3.15' = ['3.15']
 
-[core]
-deps=
-    pytest
-    pytest-cov
-    pytest-timeout
-    pytest-asyncio
-    ipywidgets
-    git+https://github.com/casperdcl/nbval
-    coverage
-    coveralls
-    codecov
-commands=
-    - {envpython} -m coveralls
-    {envpython} -m codecov -X pycov -e TOXENV
-    - codacy report -l Python -r coverage.xml --partial
+[tool.tox.env_run_base]
+pass_env = ['TOXENV', 'CI', 'GITHUB_*', 'CODECOV_*', 'COVERALLS_*', 'CODACY_*', 'HOME']
+deps = [
+    'pytest',
+    'pytest-cov',
+    'pytest-timeout',
+    'pytest-asyncio',
+    'ipywidgets',
+    'nbval @ git+https://github.com/casperdcl/nbval',
+    'coverage',
+    'coveralls',
+    'codecov',
+    {replace = 'if', condition = 'not factor.pypy3', then = ['cython', 'dask[delayed]', 'matplotlib', 'numpy', 'pandas', 'rich'], extend = true},
+    {replace = 'if', condition = 'factor.tf', then = ['tensorflow!=2.5.0'], extend = true},
+    {replace = 'if', condition = 'factor.keras', then = ['keras'], extend = true},
+]
+commands = [
+    ["{env_python}", "-m", "pytest", "--cov=tqdm", "--cov-report=", "-k", "not perf"],
+    ["{env_python}", "-m", "pytest", "--cov=tqdm", "--cov-report=xml", "--cov-report=term", "--cov-append",
+     "-W=ignore", "tests_notebook.ipynb", "--nbval", "--nbval-current-env", "--nbval-sanitize-with=.meta/nbval.ini"],
+    ["-", "{env_python}", "-m", "coveralls"],
+    ["{env_python}", "-m", "codecov", "-X", "pycov", "-e", "TOXENV"],
+    ["-", "codacy", "report", "-l", "Python", "-r", "coverage.xml", "--partial"],
+]
+allowlist_externals = ["codacy"]
 
-[testenv]
-passenv=TOXENV,CI,GITHUB_*,CODECOV_*,COVERALLS_*,CODACY_*,HOME
-deps=
-    {[core]deps}
-    cython
-    dask[delayed]
-    matplotlib
-    numpy
-    pandas
-    rich
-    tf: tensorflow!=2.5.0
-    keras: keras
-commands=
-    {envpython} -m pytest --cov=tqdm --cov-report= -k "not perf"
-    {envpython} -m pytest --cov=tqdm --cov-report=xml --cov-report=term --cov-append -W=ignore tests_notebook.ipynb --nbval --nbval-current-env --nbval-sanitize-with=.meta/nbval.ini
-    {[core]commands}
-allowlist_externals=codacy
+[tool.tox.env.perf]
+deps = ['pytest', 'pytest-timeout', 'pytest-asyncio']
+commands = [["{env_python}", "-m", "pytest", "-k", "perf"]]
 
-# no cython/numpy/pandas
-[testenv:pypy3]
-deps={[core]deps}
-
-[testenv:perf]
-deps=
-    pytest
-    pytest-timeout
-    pytest-asyncio
-commands={envpython} -m pytest -k perf
-
-[testenv:check]
-deps=
-    build
-    twine
-    py-make>=0.1.0
-commands=
-    {envpython} -m build
-    {envpython} -m twine check dist/*
-    {envpython} -m pymake -h
-"""
+[tool.tox.env.check]
+deps = ['build', 'twine', 'py-make>=0.1.0']
+commands = [
+    ["{env_python}", "-m", "build"],
+    ["{env_python}", "-m", "twine", "check", "dist/*"],
+    ["{env_python}", "-m", "pymake", "-h"],
+]

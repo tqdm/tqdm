@@ -14,7 +14,7 @@ dependencies:
 - toml
 # test env managers
 - pre-commit
-- tox >=4
+- tox >=4.43
 - asv >=0.5
 # tests (native)
 - pytest
