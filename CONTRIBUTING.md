@@ -96,7 +96,7 @@ Note: to install all versions of the Python interpreter that are specified
 in [pyproject.toml](https://github.com/tqdm/tqdm/blob/master/pyproject.toml),
 you can use `MiniConda` to install a minimal setup. You must also ensure
 that each distribution has an alias to call the Python interpreter
-(e.g. `python313` for Python 3.13's interpreter).
+(e.g. `python315` for Python 3.15's interpreter).
 
 ### Alternative unit tests with pytest
 

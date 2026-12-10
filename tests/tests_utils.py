@@ -1,6 +1,6 @@
 from ast import literal_eval
 from collections import defaultdict
-from typing import Union  # py<3.10
+from typing import Optional
 
 from pytest import warns
 
@@ -50,7 +50,7 @@ def test_envwrap_types(monkeypatch):
     def nofallback(number=None, string=None):
         return number, string
 
-    assert 1, "1" == nofallback()
+    assert (1, "1") == nofallback()
 
 
 def test_envwrap_annotations(monkeypatch):
@@ -58,7 +58,7 @@ def test_envwrap_annotations(monkeypatch):
     monkeypatch.setenv('FUNC_string', "1.1")
 
     @envwrap("func")
-    def annotated(number: Union[int, float] = None, string: int = None):
+    def annotated(number: int | float = None, string: int = None):
         return number, string
 
-    assert 1.1, "1.1" == annotated()
+    assert (1.1, "1.1") == annotated()
