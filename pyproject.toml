@@ -130,6 +130,26 @@ omit = [
 [tool.coverage.report]
 show_missing = true
 
+[tool.prospector.pydocstyle]
+disable = [
+  'D105',
+  'D202',
+  'D203',
+  'D204',
+  'D205',
+  'D212', # TODO: pick one
+  'D213', # TODO: pick one
+  'D403',
+  'D415',
+  'D416'
+]
+[tool.prospector.pylint]
+run = false
+[tool.prospector.pyflakes]
+disable = ['F401']
+[tool.prospector.mccabe.options]
+max-complexity = 39
+
 [tool.tox]
 requires = ['tox>=4.43']
 env_list = [
