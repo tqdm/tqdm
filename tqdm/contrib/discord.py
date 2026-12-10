@@ -27,6 +27,7 @@ class DiscordIO(MonoWorker):
     """Non-blocking file-like IO using a Discord Bot."""
     API = 'https://discord.com/api/v10'
     UA = f"tqdm (https://tqdm.github.io, {__version__}) {default_user_agent()}"
+    MENTIONS = {'parse': []}  # don't let `desc` ping users/roles/channel
 
     def __init__(self, token, channel_id):
         """Creates a new message in the given `channel_id`."""
@@ -45,7 +46,7 @@ class DiscordIO(MonoWorker):
             req = self.session.post(
                 f'{self.API}/channels/{self.channel_id}/messages',
                 headers={'Authorization': f'Bot {self.token}', 'User-Agent': self.UA},
-                json={'content': f"`{self.text}`"})
+                json={'content': f"`{self.text}`", 'allowed_mentions': self.MENTIONS})
             res = req.json()
             req.raise_for_status()
         except Exception as e:
@@ -74,7 +75,7 @@ class DiscordIO(MonoWorker):
                 self.session.patch,
                 f'{self.API}/channels/{self.channel_id}/messages/{message_id}',
                 headers={'Authorization': f'Bot {self.token}', 'User-Agent': self.UA},
-                json={'content': f"`{self.text}`"})
+                json={'content': f"`{self.text}`", 'allowed_mentions': self.MENTIONS})
         except Exception as e:
             tqdm_auto.write(str(e))
         else:
