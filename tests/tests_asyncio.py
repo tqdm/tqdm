@@ -106,6 +106,15 @@ async def test_as_completed(caperr, tol):
                 raise
 
 
+@mark.asyncio
+async def test_as_completed_generator(caperr):
+    """Test `as_completed` with an iterable without `__len__`"""
+    fs = (asyncio.sleep(0, result=i) for i in range(5))
+    res = [await f for f in as_completed(fs)]
+    assert sorted(res) == list(range(5))
+    assert '5/5' in caperr()
+
+
 async def double(i):
     return i * 2
 
