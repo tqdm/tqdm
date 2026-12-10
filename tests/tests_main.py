@@ -1,7 +1,7 @@
 import logging
 import subprocess  # nosec
 import sys
-from io import BytesIO
+from io import BytesIO, TextIOWrapper
 from os import linesep
 
 from pytest import mark, raises
@@ -62,6 +62,23 @@ def test_main_bytes(capsysbinary, monkeypatch):
     out, err = capsysbinary.readouterr()
     assert out == IN_DATA
     assert str(len(IN_DATA)) + "B" in err.decode('U8')
+
+
+@mark.parametrize("value,expected", [
+    ('batch 1', b'2, batch 1'),
+    ('{"phase": "train", "epoch": 2}', b'2, phase=train, epoch=2'),
+    ('{"refresh": true, "ordered_dict": "ok"}', b'2, refresh=1, ordered_dict=ok'),
+    ('{}', b'2'),
+    ('{epoch}', b'2, {epoch}'),
+    ('[1, 2]', b'2, [1, 2]'),
+])
+def test_main_postfix(capsysbinary, monkeypatch, value, expected):
+    data = b'one\ntwo\n'
+    monkeypatch.setattr(sys, 'stdin', TextIOWrapper(BytesIO(data)))
+    main(sys.stderr, ['--postfix', value, '--bar-format', '{n}{postfix}'])
+    out, err = capsysbinary.readouterr()
+    assert out == data
+    assert err.rstrip().rsplit(b'\r', 1)[-1] == expected
 
 
 @mark.parametrize("level,logged", [("INFO", False), ("DEBUG", True)])
