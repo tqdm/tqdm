@@ -3,7 +3,7 @@ import os
 import re
 import sys
 from importlib import import_module
-from io import BytesIO, IOBase
+from io import BytesIO, IOBase, TextIOWrapper
 
 from pytest import importorskip, mark, raises, warns
 
@@ -747,6 +747,43 @@ def test_unicode_bar():
     assert "20%|\u2588\u2588" in res[3]
 
 
+class Tee:
+    """Minimal mock of `ray.tune.utils.util.Tee`, which reports the encoding
+    of `stream1` only while writing to both streams (see #1339)."""
+    def __init__(self, stream1, stream2):
+        self.stream1 = stream1
+        self.stream2 = stream2
+
+    def write(self, s):
+        self.stream1.write(s)
+        self.stream2.write(s)
+
+    def flush(self):
+        self.stream1.flush()
+        self.stream2.flush()
+
+    @property
+    def encoding(self):
+        return self.stream1.encoding
+
+
+def test_unicode_encode_error_fallback():
+    """Ensure unencodable unicode falls back to ascii (see #1339)."""
+    raw = BytesIO()
+    stream = TextIOWrapper(raw, encoding='cp1252', errors='strict')
+    with UnicodeIO() as unicode_stream:
+        with tqdm(total=15, file=Tee(unicode_stream, stream),
+                  mininterval=0) as t:
+            for _ in range(3):
+                t.update()
+            assert t.ascii
+        stream.flush()
+    res = raw.getvalue().decode('cp1252').strip("\r").split("\r")
+    assert '7%|6' in res[1]
+    assert '13%|#3' in res[2]
+    assert '20%|##' in res[3]
+
+
 @mark.parametrize("bars", [" .oO0", " #"])
 def test_custom_bar(tmp_file, bars):
     for _ in tqdm(range(len(bars) - 1), file=tmp_file, miniters=1,
@@ -1198,7 +1235,7 @@ def test_refresh(caperr):
 
 def test_disabled_repr(capsys):
     with tqdm(total=10, disable=True) as t:
-        str(t)
+        _ = str(t)
         t.update()
         print(t)
     out, err = capsys.readouterr()
