@@ -335,6 +335,8 @@ class tqdm(Comparable):
     postfix  : dict or *, optional
         Specify additional stats to display at the end of the bar.
         Calls `set_postfix(**postfix)` if possible (dict).
+        On the command line, pass text or a JSON object such as
+        `--postfix '{"epoch": 2, "phase": "train"}'`.
     unit_divisor  : float, optional
         [default: 1000], ignored unless `unit_scale` is True.
     write_bytes  : bool, optional
