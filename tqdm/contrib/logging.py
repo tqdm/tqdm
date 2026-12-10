@@ -93,9 +93,9 @@ def logging_redirect_tqdm(
 @contextmanager
 def tqdm_logging_redirect(
     *args,
-    # loggers=None,  # type: Optional[List[logging.Logger]]
-    # tqdm=None,  # type: Optional[Type[tqdm.tqdm]]
-    **kwargs
+    loggers: list[logging.Logger] | None = None,
+    tqdm_class: type[std_tqdm] = std_tqdm,
+    **tqdm_kwargs,
 ) -> Iterator[None]:
     """
     Convenience shortcut for:
@@ -111,9 +111,6 @@ def tqdm_logging_redirect(
     loggers  : optional, list.
     **tqdm_kwargs  : passed to `tqdm_class`.
     """
-    tqdm_kwargs = kwargs.copy()
-    loggers = tqdm_kwargs.pop('loggers', None)
-    tqdm_class = tqdm_kwargs.pop('tqdm_class', std_tqdm)
     with tqdm_class(*args, **tqdm_kwargs) as pbar:
         with logging_redirect_tqdm(loggers=loggers, tqdm_class=tqdm_class):
             yield pbar

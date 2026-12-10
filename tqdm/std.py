@@ -771,7 +771,7 @@ class tqdm(Comparable):
         return cls._lock
 
     @classmethod
-    def pandas(cls, **tqdm_kwargs):
+    def pandas(cls, *, deprecated_t=None, **tqdm_kwargs):
         """
         Registers the current `tqdm` class with
             pandas.core.
@@ -849,8 +849,7 @@ class tqdm(Comparable):
             except ImportError:  # pandas>=0.25.0
                 PanelGroupBy = None
 
-        tqdm_kwargs = tqdm_kwargs.copy()
-        deprecated_t = [tqdm_kwargs.pop('deprecated_t', None)]
+        deprecated_t = [deprecated_t]
 
         def inner_generator(df_function='apply'):
             def inner(df, func, *args, **kwargs):
