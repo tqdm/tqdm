@@ -1198,7 +1198,7 @@ def test_refresh(caperr):
 
 def test_disabled_repr(capsys):
     with tqdm(total=10, disable=True) as t:
-        str(t)
+        _ = str(t)
         t.update()
         print(t)
     out, err = capsys.readouterr()
@@ -1548,6 +1548,13 @@ def test_colour(caperr, colour, ansi):
 def test_colour_unknown():
     with warns(TqdmWarning, match="Unknown colour") as record:
         with tqdm(total=1, colour="charm") as t:
+            assert record  # warned on construction
+            t.update()
+
+
+def test_colour_invalid_hex(tmp_file):
+    with warns(TqdmWarning, match="Unknown colour") as record:
+        with tqdm(total=1, colour="#00ff0g", file=tmp_file) as t:
             assert record  # warned on construction
             t.update()
 
