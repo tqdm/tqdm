@@ -7,6 +7,26 @@ from pytest import warns
 from tqdm.utils import envwrap
 
 
+def test_envwrap_none_default(monkeypatch):
+    monkeypatch.setenv('FUNC_total', 'null')
+
+    @envwrap("func", types={'total': float})
+    def func(total=None):
+        return total
+
+    assert None is func()
+
+
+def test_envwrap_null(monkeypatch):
+    monkeypatch.setenv('FUNC_leave', 'null')
+
+    @envwrap("func", types={'leave': Optional[bool]})
+    def func(leave=True):
+        return leave
+
+    assert None is func()
+
+
 def test_envwrap_deprecated(monkeypatch):
     monkeypatch.setenv('FUNC_A', "42")
     monkeypatch.setenv('FUNC_TyPe_HiNt', "1337")

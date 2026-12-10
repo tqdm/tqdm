@@ -6,6 +6,7 @@ import re
 import sys
 from functools import partial, partialmethod, wraps
 from inspect import signature
+from types import NoneType
 # TODO consider using wcswidth third-party package for 0-width characters
 from unicodedata import east_asian_width
 from warnings import warn
@@ -39,7 +40,7 @@ def _cast(value, typ):
         if val in ('false', 'no', 'off', '0', 'n', 'f', ''):
             return False
         raise TypeError(f"{typ}: {val}")
-    if typ is type(None) or typ is None:
+    if typ is NoneType:
         if value.strip().lower() in ('none', 'null', ''):
             return None
         raise TypeError(f"{typ}: {value}")
@@ -50,7 +51,7 @@ def _candidate_types(key, params, types):
     param = params[key]
     if param.annotation is not param.empty:  # typehints
         yield from getattr(param.annotation, '__args__', (param.annotation,))
-    if param.default is not param.empty and param.default is not None:  # default value
+    if param.default is not param.empty:  # default value
         yield type(param.default)
     try:  # `types` fallback (may be a `defaultdict`, so no `.get()`)
         fallback = types[key]
