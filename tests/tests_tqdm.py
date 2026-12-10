@@ -3,7 +3,7 @@ import os
 import re
 import sys
 from importlib import import_module
-from io import BytesIO, IOBase
+from io import BytesIO, IOBase, StringIO
 
 from pytest import importorskip, mark, raises, warns
 
@@ -158,6 +158,12 @@ def test_format_interval():
     assert format_interval(-60) == '-01:00'
     assert format_interval(-100000) == '-27:46:40'
     assert format_interval(0) == '00:00'
+
+    for value in (float('nan'), float('inf'), -float('inf')):
+        assert format_interval(value) == '?'
+
+    with tqdm(total=float('inf'), file=StringIO()) as pbar:
+        pbar.update(1)
 
 
 def test_format_num():
@@ -1198,7 +1204,7 @@ def test_refresh(caperr):
 
 def test_disabled_repr(capsys):
     with tqdm(total=10, disable=True) as t:
-        str(t)
+        _ = str(t)
         t.update()
         print(t)
     out, err = capsys.readouterr()
