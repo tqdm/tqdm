@@ -158,6 +158,17 @@ def test_format_interval():
     assert format_interval(-60) == '-01:00'
     assert format_interval(-100000) == '-27:46:40'
     assert format_interval(0) == '00:00'
+    # non-finite remaining times must not crash (#1928)
+    for value in (float('nan'), float('inf'), float('-inf')):
+        assert format_interval(value) == '?'
+
+
+def test_format_meter_non_finite_remaining():
+    # total=NaN drives remaining to NaN inside format_meter; the clamping
+    # warning is a separate issue, but the meter must not crash (#1928)
+    with warns(TqdmWarning, match='clamping frac'):
+        result = tqdm.format_meter(n=1, total=float('nan'), elapsed=0.1)
+    assert '?' in result
 
 
 def test_format_num():

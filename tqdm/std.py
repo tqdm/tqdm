@@ -7,6 +7,7 @@ Usage:
 >>> for i in trange(10):
 ...     ...
 """
+import math
 import sys
 from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
@@ -401,14 +402,17 @@ class tqdm(Comparable):
 
         Parameters
         ----------
-        t  : int
-            Number of seconds.
+        t  : int or float
+            Number of seconds. A non-finite value (NaN or infinity) is
+            reported as '?', like an unknown remaining time.
 
         Returns
         -------
         out  : str
-            [H:]MM:SS
+            [H:]MM:SS or '?'
         """
+        if not math.isfinite(t):
+            return '?'
         sign = '-' if t < 0 else ''
         mins, s = divmod(abs(int(t)), 60)
         h, m = divmod(mins, 60)
@@ -576,6 +580,8 @@ class tqdm(Comparable):
             eta_dt = (datetime.now() + timedelta(seconds=remaining)
                       if rate and total else datetime.fromtimestamp(0, timezone.utc))
         except OverflowError:
+            eta_dt = datetime.max
+        except ValueError:  # remaining is NaN, timedelta cannot represent it
             eta_dt = datetime.max
 
         # format the stats displayed to the left and right sides of the bar
