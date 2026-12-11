@@ -706,7 +706,8 @@ class tqdm(Comparable):
                 last = (instance.nrows or 20) - 1
                 # find unfixed (`pos >= 0`) overflow (`pos >= nrows - 1`)
                 instances = list(filter(
-                    lambda i: hasattr(i, "pos") and last <= i.pos,
+                    lambda i: (hasattr(i, "start_t") and hasattr(i, "sp")
+                               and hasattr(i, "pos") and last <= i.pos),
                     cls._instances))
                 # set first found to current `pos`
                 if instances:

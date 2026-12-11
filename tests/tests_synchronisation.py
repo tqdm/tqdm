@@ -1,5 +1,7 @@
 import atexit
-from threading import Event, RLock, Thread, current_thread
+from concurrent.futures import ThreadPoolExecutor
+from io import StringIO
+from threading import Barrier, Event, RLock, Thread, current_thread
 from time import sleep, time
 
 from pytest import fixture, importorskip
@@ -262,3 +264,52 @@ def test_monitor_atexit_does_not_deadlock_on_stuck_get_lock():
         if monitor is not None:
             monitor.was_killed.set()
             monitor.join(timeout=2.0)
+
+
+def test_decr_instances_skips_uninitialized_instance():
+    """`_decr_instances` skips mid-`__init__` and `gui=True` overflow bars."""
+    closing_bar = tqdm(total=1, file=StringIO(), nrows=20)
+    gui_bar = tqdm(total=1, file=StringIO(), nrows=20, gui=True)
+    ready_overflow_bar = tqdm(total=1, file=StringIO(), nrows=20)
+    partial_bar = object.__new__(tqdm)
+    partial_bar.fp = StringIO()
+    partial_bar.gui = False
+    partial_bar.disable = False
+    partial_bar.nrows = 20
+    partial_bar.pos = 19
+    try:
+        with tqdm.get_lock():
+            closing_bar.pos = 0
+            gui_bar.pos = 20
+            ready_overflow_bar.pos = 21
+            tqdm._instances.add(partial_bar)
+
+        closing_bar.close()
+
+        assert partial_bar.pos == 19
+        assert gui_bar.pos == 20
+        assert ready_overflow_bar.pos == 0
+    finally:
+        partial_bar.disable = True
+        with tqdm.get_lock():
+            tqdm._instances.discard(partial_bar)
+        ready_overflow_bar.close()
+        gui_bar.close()
+        closing_bar.close()
+
+
+def test_concurrent_create_and_close_overflow_bars():
+    """Concurrent bar creation/closure past `nrows` does not raise."""
+    num_threads = 32
+    barrier = Barrier(num_threads)
+
+    def worker():
+        barrier.wait()
+        for _ in range(40):
+            for _ in tqdm(range(1), file=StringIO(), mininterval=0, miniters=1):
+                pass
+
+    with ThreadPoolExecutor(max_workers=num_threads) as executor:
+        tasks = [executor.submit(worker) for _ in range(num_threads)]
+        for task in tasks:
+            task.result()
