@@ -111,8 +111,8 @@ def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
 
 # ((opt, type), ... )
 RE_OPTS = re.compile(r'\n {4}(\S+)\s{2,}:\s*([^,]+)')
-# better split method assuming no positional args
-RE_SHLEX = re.compile(r'\s*(?<!\S)--?([^\s=]+)(\s+|=|$)')
+# a single `--opt`, `--opt=value` or `--opt value` argument
+RE_OPT = re.compile(r'--?([^\s=]+)(=?)(.*)', re.DOTALL)
 
 # TODO: add custom support for some of the following?
 UNSUPPORTED_OPTS = ('iterable', 'gui', 'out', 'file')
@@ -215,8 +215,19 @@ Options:
     elif argv and argv[0][:2] != '--':
         sys.stderr.write(f"Error:Unknown argument:{argv[0]}\n{help_short}")
 
-    argv = RE_SHLEX.split(' '.join(["tqdm"] + argv))
-    opts = dict(zip(argv[1::3], argv[3::3]))
+    opts = {}
+    i = 0
+    while i < len(argv):
+        match = RE_OPT.match(argv[i])
+        i += 1
+        if match is None:
+            continue  # positional args are ignored
+        o, sep, v = match.groups()
+        if not sep:
+            v = v.lstrip()
+            if not v and i < len(argv) and argv[i][:1] != '-':
+                v, i = argv[i], i + 1
+        opts[o] = v
 
     log.debug(opts)
     opts.pop('log', True)

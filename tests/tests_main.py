@@ -166,6 +166,21 @@ def test_comppath(tmp_path):
     assert all(args in script for args in opts)
 
 
+def test_option_value_injection(capsysbinary, monkeypatch, tmp_path):
+    """Values must not be re-parsed as further options."""
+    monkeypatch.setattr(sys, 'stdin', [(str(i) + '\n').encode() for i in range(9)])
+    IN_DATA = b''.join(sys.stdin)
+    man = tmp_path / "tqdm.1"
+
+    for desc in (f'load --manpath={tmp_path}', f'load --null --manpath={tmp_path}'):
+        for argv in (['--desc', desc], [f'--desc={desc}']):
+            main(sys.stderr, argv)
+            out, err = capsysbinary.readouterr()
+            assert not man.exists(), argv
+            assert norm(out) == IN_DATA, argv
+            assert desc.encode() in err, argv
+
+
 def test_exceptions(capsysbinary, monkeypatch):
     N = 123
     monkeypatch.setattr(sys, 'stdin', [str(i) + '\n' for i in range(N)])
