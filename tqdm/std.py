@@ -322,7 +322,11 @@ class tqdm(Comparable):
             percentage, elapsed, elapsed_s, ncols, nrows, desc, unit,
             rate, rate_fmt, rate_noinv, rate_noinv_fmt,
             rate_inv, rate_inv_fmt, postfix, unit_divisor,
-            remaining, remaining_s, eta.
+            remaining, remaining_s, eta, colour.
+        To show stats from `set_postfix()` in a custom format, include
+        `{postfix}` or `{r_bar}`. For example, `'{l_bar}{bar}{postfix}'`
+        shows the progress bar and the postfix. A non-empty string
+        postfix already starts with a comma and space when formatted.
         Note that a trailing ": " is automatically removed after {desc}
         if the latter is empty.
     initial  : int or float, optional
@@ -506,10 +510,11 @@ class tqdm(Comparable):
             r_bar='| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, '
               '{rate_fmt}{postfix}]'
             Possible vars: l_bar, bar, r_bar, n, n_fmt, total, total_fmt,
-              percentage, elapsed, elapsed_s, ncols, nrows, desc, unit,
+              percentage, elapsed, elapsed_s, ncols, desc, unit,
               rate, rate_fmt, rate_noinv, rate_noinv_fmt,
               rate_inv, rate_inv_fmt, postfix, unit_divisor,
-              remaining, remaining_s, eta.
+              remaining, remaining_s, eta, colour.
+            `nrows` is also available when passed as a keyword argument.
             Note that a trailing ": " is automatically removed after {desc}
             if the latter is empty.
         postfix  : *, optional
