@@ -246,7 +246,8 @@ class CallbackIOWrapper(ObjectWrapper):
             @wraps(func)
             def read(*args, **kwargs):
                 data = func(*args, **kwargs)
-                callback(len(data))
+                if data is not None:  # non-blocking streams may have no data yet
+                    callback(len(data))
                 return data
             self.wrapper_setattr('read', read)
         else:
