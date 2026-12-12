@@ -3,7 +3,7 @@ from functools import partial
 from sys import platform
 from time import time
 
-from pytest import mark
+from pytest import mark, raises
 
 from tqdm.asyncio import tarange, tqdm_asyncio
 
@@ -132,6 +132,25 @@ async def test_gather_exceptions(caperr):
     assert isinstance(res[1], ValueError)
     assert res[0] == 0
     assert res[2] == 4
+
+
+@mark.asyncio
+async def test_gather_cancelled_child(caperr):
+    child = asyncio.get_running_loop().create_future()
+    child.cancel()
+    res = await gather(double(1), child, double(2), return_exceptions=True)
+    assert '3/3' in caperr()
+    assert res[0] == 2
+    assert isinstance(res[1], asyncio.CancelledError)
+    assert res[2] == 4
+
+
+@mark.asyncio
+async def test_gather_cancelled_child_propagates_by_default():
+    child = asyncio.get_running_loop().create_future()
+    child.cancel()
+    with raises(asyncio.CancelledError):
+        await gather(child, disable=True)
 
 
 class AIterable:
