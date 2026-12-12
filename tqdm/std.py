@@ -1512,6 +1512,8 @@ class tqdm(Comparable):
         stream  : file-like object.
         method  : str, "read" or "write". The result of `read()` and
             the first argument of `write()` should have a `len()`.
+            Non-blocking reads returning `None` are passed through
+            without updating the bar.
 
         >>> with tqdm.wrapattr(file_obj, "read", total=file_obj.size) as fobj:
         ...     while True:

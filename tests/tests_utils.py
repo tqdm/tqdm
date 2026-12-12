@@ -1,10 +1,11 @@
 from ast import literal_eval
 from collections import defaultdict
 from typing import Union  # py<3.10
+from unittest.mock import Mock
 
 from pytest import warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import CallbackIOWrapper, envwrap
 
 
 def test_envwrap_deprecated(monkeypatch):
@@ -62,3 +63,15 @@ def test_envwrap_annotations(monkeypatch):
         return number, string
 
     assert 1.1, "1.1" == annotated()
+
+
+def test_callback_io_wrapper_nonblocking_read():
+    stream = Mock()
+    stream.read.side_effect = [None, b'abc', b'']
+    updates = []
+    wrapped = CallbackIOWrapper(updates.append, stream)
+    assert wrapped.read(3) is None
+    assert updates == []
+    assert wrapped.read(3) == b'abc'
+    assert wrapped.read(3) == b''
+    assert updates == [3, 0]
