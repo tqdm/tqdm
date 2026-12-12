@@ -21,15 +21,13 @@ RE_ANSI = re.compile(r"\x1b\[[;\d]*[A-Za-z]")
 try:
     if IS_WIN:
         import colorama
+        from colorama import just_fix_windows_console
     else:
         raise ImportError
 except ImportError:
     colorama = None
 else:
-    try:
-        colorama.init(strip=False)
-    except TypeError:
-        colorama.init()
+    just_fix_windows_console()
 
 
 def _cast(value, typ):
