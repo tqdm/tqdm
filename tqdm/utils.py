@@ -6,6 +6,7 @@ import re
 import sys
 from functools import partial, partialmethod, wraps
 from inspect import signature
+from types import NoneType
 # TODO consider using wcswidth third-party package for 0-width characters
 from unicodedata import east_asian_width
 from warnings import warn
@@ -27,6 +28,34 @@ except ImportError:
     colorama = None
 else:
     just_fix_windows_console()
+
+
+def _cast(value, typ):
+    if typ is bool:
+        val = value.strip().lower()
+        if val in ('true', 'yes', 'on', '1', 'y', 't'):
+            return True
+        if val in ('false', 'no', 'off', '0', 'n', 'f', ''):
+            return False
+        raise TypeError(f"{typ}: {val}")
+    if typ is NoneType:
+        if value.strip().lower() in ('none', 'null', ''):
+            return None
+        raise TypeError(f"{typ}: {value}")
+    return typ(value)
+
+
+def _candidate_types(key, params, types):
+    param = params[key]
+    if param.annotation is not param.empty:  # typehints
+        yield from getattr(param.annotation, '__args__', (param.annotation,))
+    if param.default is not param.empty:  # default value
+        yield type(param.default)
+    try:  # `types` fallback (may be a `defaultdict`, so no `.get()`)
+        fallback = types[key]
+    except KeyError:
+        return
+    yield from getattr(fallback, '__args__', (fallback,))
 
 
 def envwrap(name, app="", types=None, is_method=False):
@@ -53,23 +82,15 @@ def envwrap(name, app="", types=None, is_method=False):
         # ignore unknown env vars
         overrides = {k: v for k, v in env_overrides.items() if k in params}
         # infer overrides' `type`s
-        for k in overrides:
-            param = params[k]
-            if param.annotation is not param.empty:  # typehints
-                for typ in getattr(param.annotation, '__args__', (param.annotation,)):
-                    try:
-                        overrides[k] = typ(overrides[k])
-                    except Exception:  # nosec B110
-                        pass
-                    else:
-                        break
-            elif param.default is not None:  # type of default value
-                overrides[k] = type(param.default)(overrides[k])
-            else:
-                try:  # `types` fallback
-                    overrides[k] = types[k](overrides[k])
-                except KeyError:  # keep unconverted (`str`)
+        for k, v in overrides.items():
+            for typ in _candidate_types(k, params, types):
+                try:
+                    overrides[k] = _cast(v, typ)
+                except Exception:  # nosec B110
                     pass
+                else:
+                    break
+            # else keep unconverted (`str`)
         return part(func, **overrides)
     return wrap
 
