@@ -11,11 +11,11 @@ jobs:
     continue-on-error: ${{ matrix.os == 'windows' }}
     strategy:
       matrix:
-        python: [3.8, 3.9, '3.10', 3.11, 3.12, 3.13, 3.14]
+        python: ['3.10', 3.11, 3.12, 3.13, 3.14, 3.15]
         os: [ubuntu]
         include:
-        - {os: macos, python: 3.14}
-        - {os: windows, python: 3.14}
+        - {os: macos, python: '3.x'}
+        - {os: windows, python: '3.x'}
     runs-on: ${{ matrix.os }}-latest
     timeout-minutes: 35
     defaults: {run: {shell: bash}}
@@ -27,7 +27,7 @@ jobs:
         python-version: ${{ matrix.python }}
     - name: install
       run: |
-        pip install 'tox>=4' tox-gh
+        pip install 'tox>=4.43' tox-gh
         mkdir -p "$HOME/bin"
         curl -sfL https://coverage.codacy.com/get.sh > "$HOME/bin/codacy"
         chmod +x "$HOME/bin/codacy"
@@ -48,7 +48,7 @@ jobs:
     name: pytest cov
     continue-on-error: ${{ github.event_name != 'push' }}
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
     - uses: actions/setup-python@v7
       with: {python-version: '3.x'}
@@ -90,15 +90,16 @@ jobs:
       name: Collect assets
       run: |
         if [[ $GITHUB_REF == refs/tags/v* ]]; then
-          echo docker_tags=latest,${GITHUB_REF/refs\/tags\/v/} >> $GITHUB_OUTPUT
+          tags=latest,${GITHUB_REF/refs\/tags\/v/}
           echo snap_channel=stable,candidate,edge >> $GITHUB_OUTPUT
         elif test "$GITHUB_REF" = refs/heads/master; then
-          echo docker_tags=master >> $GITHUB_OUTPUT
+          tags=master
           echo snap_channel=candidate,edge >> $GITHUB_OUTPUT
         elif test "$GITHUB_REF" = refs/heads/devel; then
-          echo docker_tags=devel >> $GITHUB_OUTPUT
+          tags=devel
           echo snap_channel=edge >> $GITHUB_OUTPUT
         fi
+        echo docker_tags=$(sed -r "s|([^,]+)|$GITHUB_REPOSITORY:\1,ghcr.io/$GITHUB_REPOSITORY:\1|g" <<<"$tags") >> $GITHUB_OUTPUT
     - if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags')
       name: Release
       run: |
@@ -116,20 +117,20 @@ jobs:
         release: ${{ steps.collect_assets.outputs.snap_channel }}
       env:
         SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_TOKEN }}
-    - name: Docker build push
-      uses: elgohr/Publish-Docker-Github-Action@v5
+    - if: steps.collect_assets.outputs.docker_tags != ''
+      uses: docker/login-action@v4
       with:
-        name: ${{ github.repository }}
-        tags: ${{ steps.collect_assets.outputs.docker_tags }}
-        password: ${{ secrets.DOCKER_PWD }}
         username: ${{ secrets.DOCKER_USR }}
-        no_push: ${{ steps.collect_assets.outputs.docker_tags == '' }}
-    - name: Docker push GitHub
-      uses: elgohr/Publish-Docker-Github-Action@v5
+        password: ${{ secrets.DOCKER_PWD }}
+    - if: steps.collect_assets.outputs.docker_tags != ''
+      uses: docker/login-action@v4
       with:
-        name: ${{ github.repository }}/tqdm
-        tags: ${{ steps.collect_assets.outputs.docker_tags }}
-        password: ${{ github.token }}
+        registry: ghcr.io
         username: ${{ github.actor }}
-        registry: docker.pkg.github.com
-        no_push: ${{ steps.collect_assets.outputs.docker_tags == '' }}
+        password: ${{ github.token }}
+    - name: Docker build push
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        tags: ${{ steps.collect_assets.outputs.docker_tags }}
+        push: ${{ steps.collect_assets.outputs.docker_tags != '' }}

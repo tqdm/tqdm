@@ -117,7 +117,6 @@ class tqdm_telegram(tqdm_auto):  # pylint: disable=inconsistent-mro
         See `tqdm.auto.tqdm.__init__` for other parameters.
         """
         if not kwargs.get('disable'):
-            kwargs = kwargs.copy()
             self.tgio = TelegramIO(token, chat_id)
         super().__init__(*args, **kwargs)
 
