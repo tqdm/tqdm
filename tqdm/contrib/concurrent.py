@@ -47,6 +47,10 @@ class _InterpreterLock:
         except Empty:
             self._lock.release()
             return False
+        except BaseException:
+            # An interrupted queue wait must also release the local RLock.
+            self._lock.release()
+            raise
         self._owner = self.get_ident()
         self._depth = 1
         return True
