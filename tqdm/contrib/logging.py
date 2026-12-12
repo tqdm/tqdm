@@ -3,21 +3,14 @@ Helper functionality for interoperability with stdlib `logging`.
 """
 import logging
 import sys
+from collections.abc import Iterator
 from contextlib import contextmanager
-
-try:
-    from typing import Iterator, List, Optional, Type  # noqa: F401, pylint: disable=unused-import
-except ImportError:
-    pass
 
 from ..std import tqdm as std_tqdm
 
 
 class _TqdmLoggingHandler(logging.StreamHandler):
-    def __init__(
-        self,
-        tqdm_class=std_tqdm  # type: Type[std_tqdm]
-    ):
+    def __init__(self, tqdm_class: type[std_tqdm] = std_tqdm):
         super().__init__()
         self.tqdm_class = tqdm_class
 
@@ -45,10 +38,9 @@ def _get_first_found_console_logging_handler(handlers):
 
 @contextmanager
 def logging_redirect_tqdm(
-    loggers=None,  # type: Optional[List[logging.Logger]],
-    tqdm_class=std_tqdm  # type: Type[std_tqdm]
-):
-    # type: (...) -> Iterator[None]
+    loggers: list[logging.Logger] | None = None,
+    tqdm_class: type[std_tqdm] = std_tqdm,
+) -> Iterator[None]:
     """
     Context manager redirecting console logging to `tqdm.write()`, leaving
     other logging handlers (e.g. log files) unaffected.
@@ -101,11 +93,10 @@ def logging_redirect_tqdm(
 @contextmanager
 def tqdm_logging_redirect(
     *args,
-    # loggers=None,  # type: Optional[List[logging.Logger]]
-    # tqdm=None,  # type: Optional[Type[tqdm.tqdm]]
-    **kwargs
-):
-    # type: (...) -> Iterator[None]
+    loggers: list[logging.Logger] | None = None,
+    tqdm_class: type[std_tqdm] = std_tqdm,
+    **tqdm_kwargs,
+) -> Iterator[None]:
     """
     Convenience shortcut for:
     ```python
@@ -120,9 +111,6 @@ def tqdm_logging_redirect(
     loggers  : optional, list.
     **tqdm_kwargs  : passed to `tqdm_class`.
     """
-    tqdm_kwargs = kwargs.copy()
-    loggers = tqdm_kwargs.pop('loggers', None)
-    tqdm_class = tqdm_kwargs.pop('tqdm_class', std_tqdm)
     with tqdm_class(*args, **tqdm_kwargs) as pbar:
         with logging_redirect_tqdm(loggers=loggers, tqdm_class=tqdm_class):
             yield pbar

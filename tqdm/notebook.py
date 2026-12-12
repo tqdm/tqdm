@@ -57,7 +57,7 @@ if True:  # pragma: no cover
             HBox = object
 
     try:
-        from IPython.display import display  # , clear_output
+        from IPython.display import display as _display  # , clear_output
     except ImportError:
         pass
 
@@ -188,7 +188,7 @@ class tqdm_notebook(std_tqdm):
             self.container.layout.visibility = 'hidden'  # IPYW>=8
 
         if check_delay and self.delay > 0 and not self.displayed:
-            display(self.container)
+            _display(self.container)
             self.displayed = True
 
     @property
@@ -201,7 +201,7 @@ class tqdm_notebook(std_tqdm):
         if hasattr(self, 'container'):
             self.container.children[-2].style.bar_color = bar_color
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, colour=None, display=True, **kwargs):
         """
         Supports the usual `tqdm.tqdm` parameters as well as those listed below.
 
@@ -210,7 +210,6 @@ class tqdm_notebook(std_tqdm):
         display  : Whether to call `display(self.container)` immediately
             [default: True].
         """
-        kwargs = kwargs.copy()
         # Setup default output
         file_kwarg = kwargs.get('file', sys.stderr)
         if file_kwarg is sys.stderr or file_kwarg is None:
@@ -220,8 +219,6 @@ class tqdm_notebook(std_tqdm):
         kwargs['gui'] = True
         # convert disable = None to False
         kwargs['disable'] = bool(kwargs.get('disable', False))
-        colour = kwargs.pop('colour', None)
-        display_here = kwargs.pop('display', True)
         super().__init__(*args, **kwargs)
         if self.disable or not kwargs['gui']:
             self.disp = lambda *_, **__: None
@@ -236,8 +233,8 @@ class tqdm_notebook(std_tqdm):
         self.container = self.status_printer(self.fp, total, self.desc, self.ncols)
         self.container.pbar = proxy(self)
         self.displayed = False
-        if display_here and self.delay <= 0:
-            display(self.container)
+        if display and self.delay <= 0:
+            _display(self.container)
             self.displayed = True
         self.disp = self.display
         self.colour = colour
