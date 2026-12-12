@@ -1,6 +1,6 @@
 import sys
 
-from pytest import mark, skip, warns
+from pytest import mark, raises, skip, warns
 
 from tqdm import TqdmWarning
 from tqdm.contrib import concurrent
@@ -67,6 +67,28 @@ def check_lock(args):
         with open(checked, 'w'):
             pass
     return role
+
+
+def test_interpreter_lock_interrupted_wait():
+    """An interrupted queue wait must not keep other threads out."""
+    from concurrent.futures import ThreadPoolExecutor
+    from queue import Queue
+    from unittest.mock import patch
+
+    queue = Queue()
+    lock = concurrent._InterpreterLock(queue)
+    with patch.object(queue, "get", side_effect=KeyboardInterrupt), raises(KeyboardInterrupt):
+        lock.acquire()
+
+    def try_lock():
+        if not lock.acquire(False):
+            return False
+        lock.release()
+        return True
+
+    queue.put(None)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        assert pool.submit(try_lock).result()
 
 
 @mark.skipif(sys.version_info < (3, 14), reason="requires Python 3.14+")
