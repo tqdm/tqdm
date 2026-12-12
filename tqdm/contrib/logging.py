@@ -27,6 +27,8 @@ class _TqdmLoggingHandler(logging.StreamHandler):
 
 def _is_console_logging_handler(handler):
     return (isinstance(handler, logging.StreamHandler)
+            # A delayed FileHandler and an unavailable console can both have stream None.
+            and handler.stream is not None
             and handler.stream in {sys.stdout, sys.stderr})
 
 
