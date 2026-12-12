@@ -89,6 +89,20 @@ class TestGetFirstFoundConsoleLoggingHandler:
 
 
 class TestRedirectLoggingToTqdm:
+    @mark.parametrize('missing', ['stdout', 'stderr'])
+    def test_preserve_delayed_file_handler(self, logger, messages, monkeypatch, tmp_path, missing):
+        path = tmp_path / 'output.log'
+        handler = logging.FileHandler(str(path), delay=True)
+        logger.addHandler(handler)
+        try:
+            monkeypatch.setattr(sys, missing, None)
+            with logging_redirect_tqdm(loggers=[logger], tqdm_class=CustomTqdm):
+                logger.info('test')
+        finally:
+            handler.close()
+        assert messages == ['test']
+        assert path.read_text() == 'test\n'
+
     def test_should_add_and_remove_tqdm_handler(self, logger):
         with logging_redirect_tqdm(loggers=[logger]):
             assert len(logger.handlers) == 1
