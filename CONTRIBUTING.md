@@ -284,7 +284,7 @@ updating just the metadata is possible: `[python -m py]make pypimeta`
 
 ## Updating Websites
 
-The most important file is `.readme.rst`, which should always be kept up-to-date
+The most important file is `readme.rst`, which should always be kept up-to-date
 and in sync with the in-line source documentation. This will affect all of the
 following:
 
