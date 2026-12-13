@@ -166,6 +166,15 @@ def test_comppath(tmp_path):
     assert all(args in script for args in opts)
 
 
+@mark.parametrize("delim", [r"\x0", r"\ud800"])
+def test_invalid_delim_escape(capsysbinary, monkeypatch, delim):
+    monkeypatch.setattr(sys, 'stdin', ["first\n", "second\n"])
+    with raises(TqdmTypeError) as exc:
+        main(sys.stderr, argv=['--delim', delim])
+    assert str(exc.value) == f"{delim} : chr"
+    assert norm(capsysbinary.readouterr().out) == b"first\nsecond\n"
+
+
 def test_exceptions(capsysbinary, monkeypatch):
     N = 123
     monkeypatch.setattr(sys, 'stdin', [str(i) + '\n' for i in range(N)])

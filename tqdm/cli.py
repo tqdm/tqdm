@@ -35,7 +35,10 @@ def cast(val, typ):
         if len(val) == 1:
             return val.encode()
         if re.match(r"^\\\w+$", val):
-            return literal_eval(f'"{val}"').encode()
+            try:
+                return literal_eval(f'"{val}"').encode()
+            except (SyntaxError, ValueError) as exc:
+                raise TqdmTypeError(f"{val} : {typ}") from exc
         raise TqdmTypeError(f"{val} : {typ}")
     if typ == 'str':
         return val
