@@ -120,7 +120,6 @@ class tqdm_discord(tqdm_auto):  # pylint: disable=inconsistent-mro
         See `tqdm.auto.tqdm.__init__` for other parameters.
         """
         if not kwargs.get('disable'):
-            kwargs = kwargs.copy()
             self.dio = DiscordIO(token, channel_id)
         super().__init__(*args, **kwargs)
 

@@ -76,14 +76,18 @@ testtimer:
 	pytest
 
 # another performance test, to check evolution across commits
-testasv:
-	# Test only the last 3 commits (quick test)
-	asv run -j 8 HEAD~3..HEAD
+setupasv:
+	@mkdir -p benchmarks/.shim
+	@cp benchmarks/sitecustomize.py benchmarks/.shim/sitecustomize.py
+
+# Test only the last 3 commits (quick test)
+testasv: setupasv
+	PYTHONPATH=benchmarks/.shim asv run -j 8 HEAD~3..HEAD
 	@make viewasv
 
-testasvfull:
-	# Test all the commits since the beginning (full test)
-	asv run --skip-existing-commits -j 8 v1.0.0..HEAD
+# Test all the commits since the beginning (full test)
+testasvfull: setupasv
+	PYTHONPATH=benchmarks/.shim asv run --skip-existing-commits -j 8 v1.0.0..HEAD
 	@make testasv
 
 viewasv:
@@ -106,7 +110,7 @@ snapcraft.yaml: .meta/mksnap.py
 	@+python -c "fd=open('.dockerignore', 'w'); fd.write('*\n!dist/*.whl\n')"
 
 Dockerfile:
-	@+python -c 'fd=open("Dockerfile", "w"); fd.write("FROM python:3.14-alpine\nCOPY dist/*.whl .\nRUN pip install -U $$(ls ./*.whl) && rm ./*.whl\nENTRYPOINT [\"tqdm\"]\n")'
+	@+python -c 'fd=open("Dockerfile", "w"); fd.write("FROM python:3.15-alpine\nCOPY dist/*.whl .\nRUN pip install -U $$(ls ./*.whl) && rm ./*.whl\nENTRYPOINT [\"tqdm\"]\n")'
 
 distclean:
 	@+make coverclean

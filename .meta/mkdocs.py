@@ -37,6 +37,8 @@ def doc2rst(doc, arglist=True, raw=False, md2rst=True):
     if md2rst:
         doc = doc.replace('`', '``')
     if raw:
+        if sys.version_info < (3, 13):
+            doc = dedent(doc)
         doc = doc.replace('\n', '\n          ')
         doc = doc.replace('\n          \n', '\n\n')
     else:

@@ -122,26 +122,25 @@ def _executor_map(
     max_tasks_per_child  : int
     mp_context  : str
     """
-    kwargs = tqdm_kwargs.copy()
-    if 'total' not in kwargs:
-        kwargs['total'] = _min_map_len(iterables)
+    if 'total' not in tqdm_kwargs:
+        tqdm_kwargs['total'] = _min_map_len(iterables)
     map_kwargs = {}
-    if 'buffersize' in kwargs:
-        map_kwargs['buffersize'] = kwargs.pop('buffersize')
+    if 'buffersize' in tqdm_kwargs:
+        map_kwargs['buffersize'] = tqdm_kwargs.pop('buffersize')
     pool_kwargs = {}
     for k in ('thread_name_prefix', 'max_tasks_per_child', 'mp_context'):
-        if k in kwargs:
-            pool_kwargs[k] = kwargs.pop(k)
+        if k in tqdm_kwargs:
+            pool_kwargs[k] = tqdm_kwargs.pop(k)
     dynamic_miniters = None
-    if kwargs['total'] and 'miniters' not in kwargs:
+    if tqdm_kwargs['total'] and 'miniters' not in tqdm_kwargs:
         try:
             from os import process_cpu_count as cpu_count
         except ImportError:
             from os import cpu_count
         # thread & process pools have different default workers, but we KISS here
         rough_max = max_workers or min(32, (cpu_count() or 1) + 4)
-        if kwargs['total'] > rough_max:
-            kwargs['miniters'] = rough_max
+        if tqdm_kwargs['total'] > rough_max:
+            tqdm_kwargs['miniters'] = rough_max
             dynamic_miniters = True
     with ensure_lock(tqdm_class, lock_name=lock_name, lock=_lock) as lk:
         # share lock in case workers are already using `tqdm`
@@ -150,7 +149,7 @@ def _executor_map(
             _initargs = (lk,)
         with PoolExecutor(max_workers=max_workers, initializer=_initializer, initargs=_initargs,
                           **pool_kwargs) as ex:
-            with tqdm_class(smoothing=smoothing, **kwargs) as pbar:
+            with tqdm_class(smoothing=smoothing, **tqdm_kwargs) as pbar:
                 if dynamic_miniters is not None:
                     pbar.dynamic_miniters = True
                 orisubmit = ex.submit
