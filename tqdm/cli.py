@@ -16,6 +16,19 @@ log = logging.getLogger(__name__)
 
 def cast(val, typ):
     log.debug((val, typ))
+    if typ == 'dict or *':  # postfix: a JSON object or literal text
+        if val.lstrip().startswith('{'):
+            import json
+
+            try:
+                stats = json.loads(val)
+            except ValueError:
+                pass
+            else:
+                # tqdm forwards a dict to set_postfix as keyword arguments.
+                # Pass the labels together so names like "refresh" are valid.
+                return {'ordered_dict': stats}
+        return val
     if " or " in typ:
         for t in typ.split(" or "):
             try:
