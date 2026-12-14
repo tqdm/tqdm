@@ -4,6 +4,7 @@ on:
   pull_request:
   schedule:
   - cron: '36 1 * * SUN'  # M H d m w (Sundays at 01:36)
+permissions: {contents: read}
 jobs:
   check:
     if: github.event_name != 'pull_request' || github.head_ref != 'devel'
@@ -31,6 +32,7 @@ jobs:
     if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags')) || github.event_name == 'schedule'
     name: Benchmark (Full)
     runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
     - uses: actions/checkout@v7
       with:
