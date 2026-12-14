@@ -134,3 +134,21 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+def test_callback_io_wrapper_nonblocking_read_none():
+    from io import RawIOBase
+
+    from tqdm.utils import CallbackIOWrapper
+
+    class WouldBlock(RawIOBase):
+        def readable(self):
+            return True
+
+        def readinto(self, buffer):
+            return None
+
+    updates = []
+    wrapped = CallbackIOWrapper(updates.append, WouldBlock(), "read")
+    assert wrapped.read(1) is None
+    assert updates == []
