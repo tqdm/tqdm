@@ -2,7 +2,7 @@ import logging
 import subprocess  # nosec
 import sys
 from io import BytesIO
-from os import linesep
+from os import environ, linesep
 
 from pytest import mark, raises
 
@@ -164,6 +164,16 @@ def test_comppath(tmp_path):
             '--dynamic_ncols', '--position', '--bytes', '--nrows', '--delim',
             '--manpath', '--comppath'}
     assert all(args in script for args in opts)
+
+
+def test_binary_passthrough_on_argument_error():
+    data = b'\xff\x00\r\nend'
+    result = subprocess.run(  # nosec
+        [sys.executable, '-m', 'tqdm', '--total', 'invalid'],
+        env=dict(environ, PYTHONIOENCODING='utf-8:strict'), input=data, capture_output=True)
+    assert result.returncode != 0
+    assert result.stdout == data
+    assert b'TqdmTypeError' in result.stderr
 
 
 def test_exceptions(capsysbinary, monkeypatch):

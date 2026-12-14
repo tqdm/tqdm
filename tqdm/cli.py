@@ -238,9 +238,13 @@ Options:
             raise TqdmKeyError("Can only have one of --bytes --update --update_to")
     except Exception:
         fp.write("\nError:\n" + help_short)
-        stdin, stdout_write = sys.stdin, sys.stdout.write
-        for i in stdin:
-            stdout_write(i)
+        # Forward binary input without masking the argument error with a decoding error.
+        if hasattr(sys.stdin, 'buffer') and hasattr(sys.stdout, 'buffer'):
+            from shutil import copyfileobj
+            copyfileobj(sys.stdin.buffer, sys.stdout.buffer)
+        else:
+            for i in sys.stdin:
+                sys.stdout.write(i)
         raise
     else:
         buf_size = tqdm_args.pop('buf_size', 256)
