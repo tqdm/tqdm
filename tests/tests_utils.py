@@ -109,7 +109,7 @@ def test_envwrap_required_parameters(monkeypatch):
     def func(number, label):
         return number, label
 
-    assert func() == (3, "batch")
+    assert func() == (3, "batch")  # pylint: disable=no-value-for-parameter
 
 
 def test_envwrap_annotations(monkeypatch):
