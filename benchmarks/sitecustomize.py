@@ -1,10 +1,17 @@
-"""Fix v4.0.0..v4.20.0 `__del__` on Python>=3.14.
+"""Fix old tqdm on Python>=3.14.
 
-Should be copied & added to PYTHONPATH
+- v4.0.0..v4.20.0: `__del__` crash via reworded `max()` error in `_get_free_pos`
+- v4.11.0..v4.15.0~2: removed `sys.setcheckinterval`
+
+Should be copied & added to (ASV_)PYTHONPATH.
 """
 import importlib.util
 import inspect
 import sys
+
+# used by TMonitor
+if not hasattr(sys, 'setcheckinterval') and hasattr(sys, 'setswitchinterval'):
+    sys.setcheckinterval = sys.setswitchinterval
 
 
 def _free_pos(cls, instance=None):
