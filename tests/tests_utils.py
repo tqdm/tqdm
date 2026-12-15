@@ -54,6 +54,34 @@ def test_envwrap(monkeypatch):
     assert (99, 2, 1337) == func(a=99)
 
 
+def test_envwrap_positional_override(monkeypatch):
+    monkeypatch.setenv('FUNC_VALUE', '2')
+    monkeypatch.setenv('FUNC_LIMIT', '4')
+
+    @envwrap('func')
+    def func(prefix, /, value=1, *, limit=3):
+        return prefix, value, limit
+
+    assert func('prefix') == ('prefix', 2, 4)
+    assert func('prefix', value=5) == ('prefix', 5, 4)
+    assert func('prefix', 5) == ('prefix', 5, 4)
+    assert func('prefix', 5, limit=6) == ('prefix', 5, 6)
+
+
+def test_envwrap_method_positional_override(monkeypatch):
+    monkeypatch.setenv('FUNC_VALUE', '2')
+
+    class Example:
+        @envwrap('func', is_method=True)
+        def method(self, value=1):
+            return value
+
+    example = Example()
+    assert example.method() == 2
+    assert example.method(3) == 3
+    assert Example.method(example, 3) == 3
+
+
 def test_envwrap_types(monkeypatch):
     monkeypatch.setenv('FUNC_notype', "3.14159")
 
@@ -81,7 +109,7 @@ def test_envwrap_required_parameters(monkeypatch):
     def func(number, label):
         return number, label
 
-    assert func() == (3, "batch")
+    assert func() == (3, "batch")  # pylint: disable=no-value-for-parameter
 
 
 def test_envwrap_annotations(monkeypatch):
