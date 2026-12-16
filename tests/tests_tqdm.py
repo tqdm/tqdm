@@ -1198,7 +1198,7 @@ def test_refresh(caperr):
 
 def test_disabled_repr(capsys):
     with tqdm(total=10, disable=True) as t:
-        _ = str(t)
+        assert str(t)
         t.update()
         print(t)
     out, err = capsys.readouterr()
