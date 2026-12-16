@@ -32,12 +32,10 @@ jobs:
     if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags')) || github.event_name == 'schedule'
     name: Benchmark (Full)
     runs-on: ubuntu-latest
-    permissions: {contents: write}
     steps:
     - uses: actions/checkout@v7
       with:
         fetch-depth: 0
-        token: ${{ secrets.GH_TOKEN || github.token }}
     - uses: actions/setup-python@v7
       with: {python-version: '3.x'}
     - name: Install
