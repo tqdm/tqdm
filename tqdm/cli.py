@@ -66,8 +66,10 @@ def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
     fp_write = fout.write
 
     if not delim:
+        # read1 doesn't wait for a full buffer, but costs a syscall per call
+        fin_read = getattr(fin, 'read1', fin.read) if buf_size >= 32768 else fin.read
         while True:
-            tmp = fin.read(buf_size)
+            tmp = fin_read(buf_size)
 
             # flush at EOF
             if not tmp:
@@ -127,8 +129,8 @@ CLI_EXTRA_DOC = r"""
         Delimiting character [default: '\n']. Use '\0' for null.
         N.B.: on Windows systems, Python converts '\n' to '\r\n'.
     buf_size  : int, optional
-        String buffer size in bytes [default: 256]
-        used when `delim` is specified.
+        String buffer size in bytes [default: 256, or 65536 with `bytes`]
+        used when `delim` or `bytes` is specified.
     bytes  : bool, optional
         If true, will count bytes, ignore `delim`, and default
         `unit_scale` to True, `unit_divisor` to 1024, and `unit` to 'B'.
@@ -243,7 +245,7 @@ Options:
             stdout_write(i)
         raise
     else:
-        buf_size = tqdm_args.pop('buf_size', 256)
+        buf_size = tqdm_args.pop('buf_size', 65536 if delim_per_char else 256)
         delim = tqdm_args.pop('delim', b'\\n')
         tee = tqdm_args.pop('tee', False)
         manpath = tqdm_args.pop('manpath', None)
