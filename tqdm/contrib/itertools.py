@@ -86,9 +86,21 @@ def batched(iterable, n, total=None, tqdm_class=tqdm_auto, strict=False, **kwarg
 
     Parameters
     ----------
+    iterable  : iterable
+        Input items to group into batches.
+    n  : int
+        Maximum number of items per batch.
+    total  : int, optional
+        Total number of input items. Inferred from `len(iterable)` when
+        available [default: None].
+    tqdm_class  : tqdm subclass, optional
+        Progress bar class [default: tqdm.auto.tqdm].
     strict  : bool, optional
         Raise `ValueError` if the final batch is shorter than `n`.
         Requires Python>=3.13 when enabled [default: False].
+    **kwargs  : optional
+        Additional keyword arguments passed to `tqdm_class`.
+
     """
     if total is None:
         try:
