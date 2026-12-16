@@ -57,7 +57,7 @@ def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
     """
     Params
     ------
-    fin  : binary file with `read(buf_size : int)` method
+    fin  : binary file with `read1`/`read(size: int)` method
     fout  : binary file with `write` (and optionally `flush`) methods.
     callback  : function(float), e.g.: `tqdm.update`
     callback_len  : If (default: True) do `callback(len(buffer))`.
