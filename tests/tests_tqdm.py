@@ -819,6 +819,20 @@ def test_ema():
     assert round(ema(1), 2) == 3.22
 
 
+def test_ema_smoothing_range():
+    # smoothing outside the documented [0, 1] range must fail fast at
+    # construction instead of crashing (or diverging) mid-iteration
+    for bad in (-0.1, 1.1, 2, float('inf'), float('nan')):
+        with raises(ValueError, match=r"smoothing must be in range"):
+            EMA(bad)
+        with raises(ValueError, match=r"smoothing must be in range"):
+            tqdm(total=1, smoothing=bad, disable=False)
+    # boundaries remain valid
+    EMA(0)
+    EMA(1)
+    tqdm(total=1, smoothing=1, disable=True)
+
+
 def smoothed_rates(smoothing, timer, tmp_file, tmp_file2):
     """Rates of an iterated and a manually updated bar, from empty `tmp_file`s"""
     for file in (tmp_file, tmp_file2):

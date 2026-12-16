@@ -222,6 +222,9 @@ class EMA:
         Ranges from 0 (yields old value) to 1 (yields new value).
     """
     def __init__(self, smoothing=0.3):
+        if not 0 <= smoothing <= 1:
+            raise ValueError(
+                f"smoothing must be in range [0, 1], got {smoothing!r}")
         self.alpha = smoothing
         self.last = 0
         self.calls = 0
@@ -1050,6 +1053,14 @@ class tqdm(Comparable):
 
         if smoothing is None:
             smoothing = 0
+
+        if not 0 <= smoothing <= 1:
+            self.disable = True
+            with self._lock:
+                self.pos = self._get_free_pos(self)
+                self._instances.remove(self)
+            raise ValueError(
+                f"smoothing must be in range [0, 1], got {smoothing!r}")
 
         # Store the arguments
         self.iterable = iterable
