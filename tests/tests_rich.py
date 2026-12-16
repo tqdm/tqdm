@@ -1,5 +1,7 @@
 """Test `tqdm.rich`."""
-from pytest import importorskip, mark
+import gc
+
+from pytest import importorskip, mark, raises
 
 
 @mark.filterwarnings("ignore:rich is experimental/alpha:tqdm.std.TqdmExperimentalWarning")
@@ -29,3 +31,21 @@ def test_rich_fraction_column_no_total():
         total = 10
 
     assert rich.FractionColumn().render(SizedTask()).plain == "3/10 "
+
+
+@mark.filterwarnings("ignore:rich is experimental/alpha:tqdm.std.TqdmExperimentalWarning")
+def test_rich_close_after_failed_init(capsys, monkeypatch):
+    """`__del__` must stay quiet when `__init__` fails part-way (GH #1668)"""
+    rich = importorskip('tqdm.rich')
+
+    class BoomProgress(rich.Progress):
+        def __init__(self, *_, **__):
+            raise RuntimeError("no progress for you")
+
+    monkeypatch.setattr(rich, 'Progress', BoomProgress)
+    with raises(RuntimeError):
+        rich.tqdm(range(3))
+    gc.collect()
+    _, err = capsys.readouterr()
+    assert 'Exception ignored' not in err
+    assert 'AttributeError' not in err

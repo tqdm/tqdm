@@ -1,4 +1,6 @@
-from pytest import importorskip, mark
+import gc
+
+from pytest import importorskip, mark, raises
 
 from tqdm import tqdm
 from tqdm.contrib import tenumerate, tmap, tzip
@@ -40,3 +42,35 @@ def test_map(tqdm_kwargs):
     gen = tmap(lambda x: x + 1, a, **tqdm_kwargs)
     assert gen != b
     assert list(gen) == b
+
+
+def test_discord_close_after_failed_init(capsys, monkeypatch):
+    """`__del__` must stay quiet when `__init__` fails part-way (GH #1668)"""
+    discord = importorskip('tqdm.contrib.discord')
+
+    def boom(self, *_, **__):
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(discord.DiscordIO, '__init__', boom)
+    with raises(RuntimeError):
+        discord.tqdm(range(3), token='x', channel_id=1)
+    gc.collect()
+    _, err = capsys.readouterr()
+    assert 'Exception ignored' not in err
+    assert 'AttributeError' not in err
+
+
+def test_telegram_close_after_failed_init(capsys, monkeypatch):
+    """`__del__` must stay quiet when `__init__` fails part-way (GH #1668)"""
+    telegram = importorskip('tqdm.contrib.telegram')
+
+    def boom(self, *_, **__):
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(telegram.TelegramIO, '__init__', boom)
+    with raises(RuntimeError):
+        telegram.tqdm(range(3), token='x', chat_id=1)
+    gc.collect()
+    _, err = capsys.readouterr()
+    assert 'Exception ignored' not in err
+    assert 'AttributeError' not in err

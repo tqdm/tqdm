@@ -1,4 +1,5 @@
 import csv
+import gc
 import os
 import re
 import sys
@@ -808,6 +809,20 @@ def test_close_after_stream_closed(tmp_file):
     t.update()
     tmp_file.close()
     t.close()
+
+
+def test_close_after_failed_init(capsys, monkeypatch):
+    """`__del__` must stay quiet when `__init__` fails part-way (GH #1668)"""
+    def boom(*_, **__):
+        raise RuntimeError("no printer")
+
+    monkeypatch.setattr(tqdm, 'status_printer', staticmethod(boom))
+    with raises(RuntimeError):
+        tqdm(range(3))
+    gc.collect()
+    _, err = capsys.readouterr()
+    assert 'Exception ignored' not in err
+    assert 'AttributeError' not in err
 
 
 def test_ema():
