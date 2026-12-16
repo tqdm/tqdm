@@ -62,11 +62,13 @@ jobs:
       run: |
         git config --global user.email "$GIT_AUTHOR_EMAIL"
         git config --global user.name "$GIT_AUTHOR_NAME"
-        asv gh-pages --no-push
-        git push -f origin gh-pages:gh-pages
+        gh auth setup-git
+        git remote set-url --push origin https://github.com/tqdm/perf
+        asv gh-pages --rewrite
       env:
         GIT_AUTHOR_NAME: ${{ github.actor }}
         GIT_AUTHOR_EMAIL: ${{ github.actor }}@users.noreply.github.com
+        GH_TOKEN: ${{ secrets.GH_TOKEN }}
   testasv:
     if: github.ref != 'refs/heads/master' && ! startsWith(github.ref, 'refs/tags')
     name: Benchmark (Branch)
