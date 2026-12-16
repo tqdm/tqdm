@@ -40,3 +40,27 @@ def test_map(tqdm_kwargs):
     gen = tmap(lambda x: x + 1, a, **tqdm_kwargs)
     assert gen != b
     assert list(gen) == b
+
+
+def test_discord_mentions_restricted(monkeypatch):
+    """Test `desc` cannot make the bot mention users/roles/channel"""
+    requests = importorskip("requests")
+    from tqdm.contrib import discord
+
+    sent = []
+
+    def reply(_, **kwargs):
+        sent.append(kwargs['json'])
+        res = requests.Response()
+        res.status_code, res._content = 200, b'{"id": "1"}'
+        return res
+
+    class Session:
+        post = patch = staticmethod(reply)
+
+    monkeypatch.setattr(discord, "Session", Session)
+    dio = discord.DiscordIO("TOKEN", "0")
+    dio.write("@everyone <@&1> dataset-1/9").result()
+    assert len(sent) == 2
+    for payload in sent:
+        assert payload['allowed_mentions'] == {'parse': []}
