@@ -128,7 +128,8 @@ class TqdmDefaultWriteLock:
 
 
 class _WeakSet(WeakSet):
-    """`WeakSet` iterating a copy, safe if `gc` closes a bar mid-loop"""
+    """`WeakSet` iterating a copy, safe if `gc` closes a bar mid-loop."""
+
     def __iter__(self):
         for itemref in self.data.copy():
             if (item := itemref()) is not None:

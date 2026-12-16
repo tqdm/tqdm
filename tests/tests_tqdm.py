@@ -812,7 +812,7 @@ def test_close_after_stream_closed(tmp_file):
 
 
 def test_close_by_gc_while_iterating_instances(tmp_file):
-    """Test unclosed bars collected while iterating `_instances` (#1987)"""
+    """Test unclosed bars collected while iterating `_instances` (#1987)."""
     class Cycle:
         pass
 
