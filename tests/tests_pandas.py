@@ -130,8 +130,10 @@ def test_pandas_groupby_apply(caperr):
 def test_pandas_leave(caperr):
     df = pd.DataFrame(randint(0, 100, (1000, 6)))
     tqdm.pandas(leave=True, ascii=True)
-    df.groupby(0).progress_apply(lambda x: None)
-    assert '100%|##########| 100/100' in caperr()
+    grouped = df.groupby(0)
+    n = grouped.ngroups
+    grouped.progress_apply(lambda x: None)
+    assert f'100%|##########| {n}/{n}' in caperr()
 
 
 def test_pandas_apply_args_deprecation(caperr):

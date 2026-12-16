@@ -33,15 +33,24 @@ class ErrorRaisingTqdm(tqdm):
 
 @fixture
 def logger():
-    """Standalone (unregistered) logger"""
+    """Standalone (unregistered) logger."""
     return logging.Logger('test')
 
 
 @fixture
 def messages():
-    """Freshly emptied `CustomTqdm.messages`"""
+    """Freshly emptied `CustomTqdm.messages`."""
     CustomTqdm.messages = []
     return CustomTqdm.messages
+
+
+@fixture
+def root_console_handler():
+    """Root logger console handler (removed afterwards)."""
+    original_handlers = list(logging.root.handlers)
+    logging.root.addHandler(logging.StreamHandler(sys.stderr))
+    yield
+    logging.root.handlers = original_handlers
 
 
 class TestTqdmLoggingHandler:
@@ -90,10 +99,18 @@ class TestGetFirstFoundConsoleLoggingHandler:
 
 class TestRedirectLoggingToTqdm:
     def test_should_add_and_remove_tqdm_handler(self, logger):
+        console_handler = logging.StreamHandler(sys.stderr)
+        logger.addHandler(console_handler)
         with logging_redirect_tqdm(loggers=[logger]):
             assert len(logger.handlers) == 1
             assert isinstance(logger.handlers[0], TqdmLoggingHandler)
-        assert not logger.handlers
+        assert logger.handlers == [console_handler]
+
+    def test_should_not_add_tqdm_handler_when_logger_has_no_console_handler(self, logger):
+        with logging_redirect_tqdm(loggers=[logger]):
+            assert logger.handlers == []
+            logger.info('test')  # must neither raise nor emit
+        assert logger.handlers == []
 
     def test_should_remove_and_restore_console_handlers(self, logger):
         stderr_console_handler = logging.StreamHandler(sys.stderr)
@@ -129,28 +146,28 @@ class TestRedirectLoggingToTqdm:
         stream_handler = logging.StreamHandler(StringIO())
         logger.addHandler(stream_handler)
         with logging_redirect_tqdm(loggers=[logger]):
-            assert len(logger.handlers) == 2
-            assert logger.handlers[0] == stream_handler
-            assert isinstance(logger.handlers[1], TqdmLoggingHandler)
+            # non-console (in-memory) StreamHandler is not redirected, and
+            # no tqdm handler because no console handler
+            assert logger.handlers == [stream_handler]
         assert logger.handlers == [stream_handler]
 
 
 class TestTqdmWithLoggingRedirect:
-    def test_should_add_and_remove_handler_from_root_logger_by_default(self):
-        original_handlers = list(logging.root.handlers)
+    def test_should_add_and_remove_handler_from_root_logger_by_default(self, root_console_handler):
         with tqdm_logging_redirect(total=1) as pbar:
             assert isinstance(logging.root.handlers[-1], TqdmLoggingHandler)
             LOGGER.info('test')
             pbar.update(1)
-        assert logging.root.handlers == original_handlers
 
     def test_should_add_and_remove_handler_from_custom_logger(self, logger):
+        console_handler = logging.StreamHandler(sys.stderr)
+        logger.addHandler(console_handler)
         with tqdm_logging_redirect(total=1, loggers=[logger]) as pbar:
             assert len(logger.handlers) == 1
             assert isinstance(logger.handlers[0], TqdmLoggingHandler)
             logger.info('test')
             pbar.update(1)
-        assert not logger.handlers
+        assert logger.handlers == [console_handler]
 
     def test_should_not_fail_with_logger_without_console_handler(self, logger):
         logger.handlers = []
@@ -166,7 +183,9 @@ class TestTqdmWithLoggingRedirect:
             logger.info('test')
         assert messages == ['prefix:test']
 
-    def test_use_root_logger_by_default_and_write_to_custom_tqdm(self, messages):
+    def test_use_root_logger_by_default_and_write_to_custom_tqdm(
+        self, messages, root_console_handler
+    ):
         with tqdm_logging_redirect(total=1, tqdm_class=CustomTqdm) as pbar:
             assert isinstance(pbar, CustomTqdm)
             logging.root.info('test')

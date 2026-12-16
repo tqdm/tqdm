@@ -75,7 +75,7 @@ class RateColumn(ProgressColumn):
 class tqdm_rich(std_tqdm):  # pragma: no cover
     """Experimental rich.progress GUI version of tqdm!"""
     # TODO: @classmethod: write()?
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, progress=None, options=None, **kwargs):
         """
         This class accepts the following parameters *in addition* to
         the parameters accepted by `tqdm`.
@@ -87,12 +87,10 @@ class tqdm_rich(std_tqdm):  # pragma: no cover
         options  : dict, optional
             keyword arguments for `rich.progress.Progress()`.
         """
-        kwargs = kwargs.copy()
         kwargs['gui'] = True
         # convert disable = None to False
         kwargs['disable'] = bool(kwargs.get('disable', False))
-        progress = kwargs.pop('progress', None)
-        options = kwargs.pop('options', {}).copy()
+        options = {} if options is None else options.copy()
         super().__init__(*args, **kwargs)
 
         if self.disable:
