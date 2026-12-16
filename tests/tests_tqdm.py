@@ -1,4 +1,5 @@
 import csv
+import gc
 import os
 import re
 import sys
@@ -808,6 +809,19 @@ def test_close_after_stream_closed(tmp_file):
     t.update()
     tmp_file.close()
     t.close()
+
+
+def test_close_by_gc_while_iterating_instances(tmp_file):
+    """Test unclosed bars collected while iterating `_instances` (#1987)"""
+    class Cycle:
+        pass
+
+    with tqdm(file=tmp_file):
+        cycle = Cycle()
+        cycle.self, cycle.bars = cycle, [tqdm(file=tmp_file), tqdm(file=tmp_file)]
+        del cycle
+        for _ in tqdm._instances:
+            gc.collect()
 
 
 def test_ema():

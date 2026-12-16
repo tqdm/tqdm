@@ -127,6 +127,14 @@ class TqdmDefaultWriteLock:
         warn("create_th_lock not needed anymore", TqdmDeprecationWarning, stacklevel=2)
 
 
+class _WeakSet(WeakSet):
+    """`WeakSet` iterating a copy, safe if `gc` closes a bar mid-loop"""
+    def __iter__(self):
+        for itemref in self.data.copy():
+            if (item := itemref()) is not None:
+                yield item
+
+
 class Bar:
     """
     `str.format`-able bar with format specifiers: `[width][type]`
@@ -363,7 +371,7 @@ class tqdm(Comparable):
 
     monitor_interval = 10  # set to 0 to disable the thread
     monitor = None
-    _instances = WeakSet()
+    _instances = _WeakSet()
 
     @staticmethod
     def format_sizeof(num, suffix='', divisor=1000):
