@@ -8,6 +8,7 @@ from ast import literal_eval
 from textwrap import indent
 
 from .std import TqdmKeyError, TqdmTypeError, tqdm
+from .utils import _cast
 from .version import __version__
 
 __all__ = ["main"]
@@ -26,11 +27,10 @@ def cast(val, typ):
 
     # sys.stderr.write('\ndebug | `val:type`: `' + val + ':' + typ + '`.\n')
     if typ == 'bool':
-        if (val == 'True') or (val == ''):
-            return True
-        if val == 'False':
-            return False
-        raise TqdmTypeError(val + ' : ' + typ)
+        try:
+            return _cast(val, bool) if val else True
+        except TypeError as exc:
+            raise TqdmTypeError(f"{val} : {typ}") from exc
     if typ == 'chr':
         if len(val) == 1:
             return val.encode()
@@ -258,10 +258,7 @@ Options:
             stdout = getattr(stdout, 'buffer', stdout)
         stdin = getattr(sys.stdin, 'buffer', sys.stdin)
         if manpath or comppath:
-            try:  # py<3.9
-                import importlib_resources as resources
-            except ImportError:
-                from importlib import resources
+            from importlib import resources
             from pathlib import Path
 
             def cp(name, dst):
