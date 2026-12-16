@@ -52,6 +52,16 @@ def cast(val, typ):
     raise TqdmTypeError(f"{val} : {typ}")
 
 
+def _parse_count(data):
+    # Fixed-width decimal counters (e.g. seq -w) need not be Python literals.
+    if data.strip(b' \t\r\n\f').lstrip(b'+-').isdigit():
+        try:
+            return int(data)
+        except ValueError:  # Preserve literal_eval's error for invalid integers.
+            pass
+    return literal_eval(data.decode())
+
+
 def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
                callback=lambda float: None, callback_len=True):
     """
@@ -297,10 +307,10 @@ Options:
                 with tqdm(**tqdm_args) as t:
                     if update:
                         def callback(i):
-                            t.update(literal_eval(i.decode()))
+                            t.update(_parse_count(i))
                     else:  # update_to
                         def callback(i):
-                            t.update(literal_eval(i.decode()) - t.n)
+                            t.update(_parse_count(i) - t.n)
                     for i in stdin:
                         write(i)
                         callback(i)
@@ -313,10 +323,10 @@ Options:
                 callback_len = False
                 if update:
                     def callback(i):
-                        t.update(literal_eval(i.decode()))
+                        t.update(_parse_count(i))
                 elif update_to:
                     def callback(i):
-                        t.update(literal_eval(i.decode()) - t.n)
+                        t.update(_parse_count(i) - t.n)
                 else:
                     callback = t.update
                     callback_len = True
