@@ -64,6 +64,8 @@ class tqdm_asyncio(std_tqdm):
         """
         Wrapper for `asyncio.as_completed`.
         """
+        if not hasattr(fs, '__len__'):  # e.g. generator
+            fs = list(fs)  # `asyncio.as_completed` consumes `fs` upfront anyway
         if total is None:
             total = len(fs)
         if loop is not None:
