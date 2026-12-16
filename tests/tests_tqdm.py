@@ -4,12 +4,14 @@ import re
 import sys
 from importlib import import_module
 from io import BytesIO, IOBase
+from unittest.mock import Mock
 
 from pytest import importorskip, mark, raises, warns
 
 from tqdm import TqdmDeprecationWarning, TqdmWarning, tqdm, trange
 from tqdm.contrib import DummyTqdmFile
 from tqdm.std import EMA, Bar
+from tqdm.utils import CallbackIOWrapper
 
 nt_and_no_colorama = False
 if os.name == 'nt':
@@ -1455,6 +1457,18 @@ def test_wrapattr(caperr, tmp_file, as_bytes, expected):
         wrap.write(data)
     assert tmp_file.getvalue() == data
     assert expected % len(data) in caperr()
+
+
+def test_callback_io_wrapper_nonblocking_read():
+    stream = Mock()
+    stream.read.side_effect = [None, b'abc', b'']
+    updates = []
+    wrapped = CallbackIOWrapper(updates.append, stream)
+    assert wrapped.read(3) is None
+    assert updates == []
+    assert wrapped.read(3) == b'abc'
+    assert wrapped.read(3) == b''
+    assert updates == [3, 0]
 
 
 def test_float_totals():
