@@ -1,10 +1,11 @@
 from ast import literal_eval
 from collections import defaultdict
+from io import BytesIO, RawIOBase
 from typing import Optional
 
 from pytest import warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import CallbackIOWrapper, envwrap
 
 
 def test_envwrap_none_default(monkeypatch):
@@ -134,3 +135,26 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+def test_callbackio_read():
+    """Test that `CallbackIOWrapper.read` reports the length of returned data."""
+    updates = []
+    wrapped = CallbackIOWrapper(updates.append, BytesIO(b'abc'), 'read')
+    assert wrapped.read() == b'abc'
+    assert updates == [3]
+
+
+def test_callbackio_read_nonblocking():
+    """Test that `CallbackIOWrapper.read` returns `None` without reporting a byte count."""
+    class WouldBlock(RawIOBase):
+        def readable(self):
+            return True
+
+        def readinto(self, buffer):
+            return None
+
+    updates = []
+    wrapped = CallbackIOWrapper(updates.append, WouldBlock(), 'read')
+    assert wrapped.read(1) is None
+    assert updates == []
