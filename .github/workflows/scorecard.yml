@@ -5,12 +5,12 @@ on:
 permissions: {contents: read}
 jobs:
   scorecard:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     permissions: {contents: read, id-token: write, security-events: write}
     steps:
     - uses: actions/checkout@v7
       with: {persist-credentials: false}
-    - uses: ossf/scorecard-action@v2
+    - uses: ossf/scorecard-action@v2.6.0
       with:
         results_file: results.sarif
         results_format: sarif
