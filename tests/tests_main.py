@@ -107,6 +107,25 @@ def test_main_log(capsysbinary, caplog, monkeypatch, level, logged):
         assert bool(caplog.record_tuples) is logged
 
 
+@mark.parametrize("option, expected", [("--update", b"18"), ("--update-to", b"9")])
+@mark.parametrize("delim", [b"\n", b"|"])
+def test_zero_padded_counts(capsysbinary, monkeypatch, option, expected, delim):
+    data = delim.join([b"01", b"+08", b"09", b""])
+    monkeypatch.setattr(sys, 'stdin', BytesIO(data))
+    args = [] if delim == b"\n" else ["--delim", delim.decode()]
+    main(sys.stderr, [option, "--bar-format", "{n}", *args])
+    out, err = capsysbinary.readouterr()
+    assert out == data
+    assert err.splitlines()[-1].strip() == expected
+
+
+@mark.parametrize("data", [b"01x\n", b"--01\n", b"12\v\n"])
+def test_invalid_padded_count(monkeypatch, data):
+    monkeypatch.setattr(sys, 'stdin', BytesIO(data))
+    with raises(SyntaxError):
+        main(sys.stderr, ["--update", "--null"])
+
+
 def test_main_misc_options(capsysbinary, monkeypatch):
     N = 123
     monkeypatch.setattr(sys, 'stdin', [(str(i) + '\n').encode() for i in range(N)])
