@@ -107,10 +107,11 @@ async def test_as_completed(caperr, tol):
 
 
 @mark.asyncio
-async def test_as_completed_generator(caperr):
+@mark.parametrize("total", [None, 5])
+async def test_as_completed_generator(caperr, total):
     """Test `as_completed` with an iterable without `__len__`"""
     fs = (asyncio.sleep(0, result=i) for i in range(5))
-    res = [await f for f in as_completed(fs)]
+    res = [await f for f in as_completed(fs, total=total)]
     assert sorted(res) == list(range(5))
     assert '5/5' in caperr()
 
