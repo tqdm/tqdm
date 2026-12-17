@@ -950,36 +950,43 @@ methods, use ``CallbackIOWrapper``:
         # ... continue to use `t` for something else
 
 Alternatively, use the even simpler ``wrapattr`` convenience function,
-which would condense both the ``urllib`` and ``CallbackIOWrapper`` examples
-down to:
+as shown below with ``urllib`` and ``requests``.
+
+Both examples write to ``os.devnull`` to demonstrate progress without saving
+the download. To keep the file, replace ``os.devnull`` with a local path and
+use ``"xb"`` to avoid overwriting an existing file.
 
 .. code:: python
 
-    import urllib, os
+    import os
+    from urllib.request import urlopen
     from tqdm import tqdm
 
     eg_link = "https://cgi.cdcl.ml/matryoshka.zip"
-    response = getattr(urllib, 'request', urllib).urlopen(eg_link)
-    with tqdm.wrapattr(open(os.devnull, "wb"), "write",
-                       miniters=1, desc=eg_link.split('/')[-1],
-                       total=getattr(response, 'length', None)) as fout:
-        for chunk in response:
-            fout.write(chunk)
+    with urlopen(eg_link) as response, open(os.devnull, "wb") as dest:
+        with tqdm.wrapattr(dest, "write", miniters=1, desc=eg_link.split('/')[-1],
+                           total=response.length) as fout:
+            for chunk in iter(lambda: response.read(4096), b""):
+                fout.write(chunk)
 
 The ``requests`` equivalent is nearly identical:
 
 .. code:: python
 
-    import requests, os
+    import os
+    import requests
     from tqdm import tqdm
 
     eg_link = "https://cgi.cdcl.ml/matryoshka.zip"
-    response = requests.get(eg_link, stream=True)
-    with tqdm.wrapattr(open(os.devnull, "wb"), "write",
-                       miniters=1, desc=eg_link.split('/')[-1],
-                       total=int(response.headers.get('content-length', 0))) as fout:
-        for chunk in response.iter_content(chunk_size=4096):
-            fout.write(chunk)
+    with requests.get(eg_link, stream=True) as response:
+        response.raise_for_status()
+        size = response.headers.get('content-length')
+        with open(os.devnull, "wb") as dest, tqdm.wrapattr(
+            dest, "write", miniters=1, desc=eg_link.split('/')[-1],
+            total=int(size) if size is not None else None
+        ) as fout:
+            for chunk in response.iter_content(chunk_size=4096):
+                fout.write(chunk)
 
 **Custom callback**
 
