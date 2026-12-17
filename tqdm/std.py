@@ -983,7 +983,7 @@ class tqdm(Comparable):
         if total is None and iterable is not None:
             try:
                 total = len(iterable)
-            except (TypeError, AttributeError):
+            except (TypeError, AttributeError, OverflowError):
                 total = None
         if total == float("inf"):
             total = None  # same as unknown
