@@ -454,7 +454,11 @@ Parameters
     percentage, elapsed, elapsed_s, ncols, nrows, desc, unit,
     rate, rate_fmt, rate_noinv, rate_noinv_fmt,
     rate_inv, rate_inv_fmt, postfix, unit_divisor,
-    remaining, remaining_s, eta.
+    remaining, remaining_s, eta, colour.
+    To show stats from ``set_postfix()`` in a custom format, include
+    ``{postfix}`` or ``{r_bar}``. For example, ``'{l_bar}{bar}{postfix}'``
+    shows the progress bar and the postfix. A non-empty string
+    postfix already starts with a comma and space when formatted.
     Note that a trailing ": " is automatically removed after {desc}
     if the latter is empty.
 * initial  : int or float, optional  
