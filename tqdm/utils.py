@@ -91,7 +91,20 @@ def envwrap(name, app="", types=None, is_method=False):
                 else:
                     break
             # else keep unconverted (`str`)
-        return part(func, **overrides)
+        positional = tuple(
+            p.name for p in params.values()
+            if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD))
+        if overrides.keys().isdisjoint(positional):
+            return part(func, **overrides)
+
+        @wraps(func)
+        def call(*args, **kwargs):
+            supplied = positional[:len(args)]
+            defaults = {k: v for k, v in overrides.items() if k not in supplied}
+            defaults.update(kwargs)
+            return func(*args, **defaults)
+
+        return part(call)
     return wrap
 
 

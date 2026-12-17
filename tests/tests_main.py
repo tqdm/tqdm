@@ -31,7 +31,7 @@ import tqdm
 
 print('probe')
 """],
-        capture_output=True, check=True, text=True, timeout=10,
+        capture_output=True, check=True, encoding='utf-8', timeout=10,
         env={**environ, 'PYCHARM_HOSTED': '1'},
     )
 
@@ -86,6 +86,37 @@ def test_main_bytes(capsysbinary, monkeypatch):
     out, err = capsysbinary.readouterr()
     assert out == IN_DATA
     assert str(len(IN_DATA)) + "B" in err.decode('U8')
+
+
+def test_main_bytes_buf_size(monkeypatch):
+    N = 1 << 20
+    data = b'x' * N
+
+    class FakeCLIPipe:
+        def __init__(self):
+            self.pos = 0
+            self.calls = []
+
+        def _read(self, name, n):
+            self.calls.append(name)
+            chunk = data[self.pos:self.pos + n]
+            self.pos += len(chunk)
+            return chunk
+
+        def read(self, n):
+            return self._read('read', n)
+
+        def read1(self, n):
+            return self._read('read1', n)
+
+    # default: big chunks via read1
+    for extra, method, max_calls in [([], 'read1', N // 65536 + 1),
+                                     (['--buf_size=256'], 'read', N // 256 + 1)]:
+        pipe = FakeCLIPipe()
+        monkeypatch.setattr(sys, 'stdin', pipe)
+        main(sys.stderr, ['--bytes=True', '--null'] + extra)
+        assert set(pipe.calls) == {method}
+        assert len(pipe.calls) <= max_calls
 
 
 @mark.parametrize("level,logged", [("INFO", False), ("DEBUG", True)])
