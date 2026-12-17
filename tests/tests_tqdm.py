@@ -4,6 +4,7 @@ import re
 import sys
 from importlib import import_module
 from io import BytesIO, IOBase
+from itertools import islice
 
 from pytest import importorskip, mark, raises, warns
 
@@ -700,6 +701,13 @@ def test_disable(caperr):
 def test_infinite_total():
     for _ in tqdm(range(3), total=float("inf")):
         pass
+
+
+@mark.parametrize("disable", [False, True])
+def test_overflowing_length(disable):
+    with trange(sys.maxsize + 1, disable=disable) as progress:
+        assert progress.total is None
+        assert list(islice(progress, 3)) == [0, 1, 2]
 
 
 def test_nototal(caperr):
