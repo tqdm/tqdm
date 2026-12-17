@@ -495,8 +495,8 @@ Extra CLI Options
     Delimiting character [default: '\n']. Use '\0' for null.
     N.B.: on Windows systems, Python converts '\n' to '\r\n'.
 * buf_size  : int, optional  
-    String buffer size in bytes [default: 256]
-    used when ``delim`` is specified.
+    String buffer size in bytes [default: 256, or 65536 with ``bytes``]
+    used when ``delim`` or ``bytes`` is specified.
 * bytes  : bool, optional  
     If true, will count bytes, ignore ``delim``, and default
     ``unit_scale`` to True, ``unit_divisor`` to 1024, and ``unit`` to 'B'.
@@ -1499,12 +1499,11 @@ Citation information: |DOI|
    :target: https://snapcraft.io/tqdm
 .. |Docker| image:: https://img.shields.io/badge/docker-pull-blue.svg?logo=docker&logoColor=white
    :target: https://hub.docker.com/r/tqdm/tqdm
-.. |Libraries-Rank| image:: https://img.shields.io/librariesio/sourcerank/pypi/tqdm.svg?logo=koding&logoColor=white
-   :target: https://libraries.io/pypi/tqdm
-.. |Libraries-Dependents| image:: https://img.shields.io/librariesio/dependent-repos/pypi/tqdm.svg?logo=koding&logoColor=white
+.. |Libraries-Rank| image:: https://img.shields.io/ossf-scorecard/github.com/tqdm/tqdm?label=ossf&logo=koding&logoColor=white
+   :target: https://deps.dev/pypi/tqdm
+.. |Libraries-Dependents| image:: https://dependents.info/tqdm/tqdm/badge
     :target: https://github.com/tqdm/tqdm/network/dependents
-.. |OpenHub-Status| image:: https://www.openhub.net/p/tqdm/widgets/project_thin_badge?format=gif
-   :target: https://www.openhub.net/p/tqdm?ref=Thin+badge
+.. |OpenHub-Status| image:: https://sloc.xyz/github/tqdm/tqdm/?category=cocomo
 .. |awesome-python| image:: https://awesome.re/mentioned-badge.svg
    :target: https://github.com/vinta/awesome-python
 .. |LICENCE| image:: https://img.shields.io/pypi/l/tqdm.svg

@@ -1,5 +1,5 @@
 """
-Auto-generate README.rst from .meta/.readme.rst and docstrings.
+Auto-generate README.rst from .meta/readme.rst and docstrings.
 """
 import re
 import subprocess
@@ -50,7 +50,7 @@ def doc2rst(doc, arglist=True, raw=False, md2rst=True):
 
 
 src_dir = Path(__file__).parent.resolve()
-README_rst = (src_dir / '.readme.rst').read_text("utf-8")
+README_rst = (src_dir / 'readme.rst').read_text("utf-8")
 class_doc, init_doc = tqdm.tqdm.__doc__.split('\n\n', 1)
 DOC_tqdm = doc2rst(class_doc + '\n', False, md2rst=False).replace('\n', '\n      ')
 DOC_tqdm_init = doc2rst('\n' + init_doc)
@@ -91,8 +91,8 @@ man = man.read().replace('\\', '\\\\')
 man = re.sub(r'^  (--.*)=<(.*)>  : (.*)$', r'\n\\\1=*\2*\n: \3.', man, flags=re.M)
 man = re.sub(r'^  (--.*)  : (.*)$', r'\n\\\1\n: \2.', man, flags=re.M)
 man = re.sub(r'  (-.*, )(--.*)  ', r'\n\1\\\2\n: ', man, flags=re.M)
-# cat ".meta/.tqdm.1.md" -
-man = (src_dir / '.tqdm.1.md').read_text() + man
+# cat ".meta/tqdm.1.md" -
+man = (src_dir / 'tqdm.1.md').read_text() + man
 # pandoc -s -t man
 try:
     p = subprocess.Popen(['pandoc', '-s', '-t', 'man', '-V', 'pandoc-version='],  # nosec B603

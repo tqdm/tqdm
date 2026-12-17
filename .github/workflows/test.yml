@@ -4,6 +4,7 @@ on:
   pull_request:
   schedule: [{cron: '2 1 * * 6'}]  # M H d m w (Sat 1:02)
   workflow_dispatch:
+permissions: {contents: read}
 jobs:
   test:
     if: github.event_name != 'pull_request' || !contains('OWNER,MEMBER,COLLABORATOR', github.event.pull_request.author_association)
@@ -68,7 +69,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     environment: pypi
-    permissions: {contents: write, id-token: write, packages: write}
+    permissions: {contents: write, id-token: write, packages: write, attestations: write}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -86,6 +87,11 @@ jobs:
       with:
         gpg_key: ${{ secrets.GPG_KEY }}
         upload: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags') }}
+    - if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags')
+      uses: actions/attest-build-provenance@v4
+      id: provenance
+      with:
+        subject-path: dist/${{ steps.dist.outputs.whl }}
     - id: collect_assets
       name: Collect assets
       run: |
@@ -103,9 +109,10 @@ jobs:
     - if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags')
       name: Release
       run: |
+        cp "${{ steps.provenance.outputs.bundle-path }}" "dist/${{ steps.dist.outputs.whl }}.intoto.jsonl"
         changelog=$(git log --pretty='format:%d%n- %s%n%b---' $(git tag --sort=v:refname | tail -n2 | head -n1)..HEAD)
         tag="${GITHUB_REF#refs/tags/}"
-        gh release create --title "tqdm $tag stable" --draft --notes "$changelog" "$tag" dist/${{ steps.dist.outputs.whl }} dist/${{ steps.dist.outputs.whl_asc }}
+        gh release create --title "tqdm $tag stable" --draft --notes "$changelog" "$tag" dist/${{ steps.dist.outputs.whl }} dist/${{ steps.dist.outputs.whl_asc }} dist/${{ steps.dist.outputs.whl }}.intoto.jsonl
       env:
         GH_TOKEN: ${{ secrets.GH_TOKEN }}
     - uses: snapcore/action-build@v1

@@ -82,25 +82,25 @@ setupasv:
 
 # Test only the last 3 commits (quick test)
 testasv: setupasv
-	PYTHONPATH=benchmarks/.shim asv run -j 8 HEAD~3..HEAD
+	ASV_PYTHONPATH=$$PWD/benchmarks/.shim asv run -j 8 HEAD~3..HEAD
 	@make viewasv
 
 # Test all the commits since the beginning (full test)
 testasvfull: setupasv
-	PYTHONPATH=benchmarks/.shim asv run --skip-existing-commits -j 8 v1.0.0..HEAD
-	@make testasv
+	ASV_PYTHONPATH=$$PWD/benchmarks/.shim asv run --skip-existing-commits -j 8 v4.4.1..HEAD
+	@make viewasv
 
 viewasv:
 	asv publish
 	asv preview
 
-tqdm/tqdm.1: .meta/.tqdm.1.md tqdm/cli.py tqdm/std.py
+tqdm/tqdm.1: .meta/tqdm.1.md tqdm/cli.py tqdm/std.py
 	@python .meta/mkdocs.py
 
 tqdm/completion.sh: .meta/mkcompletion.py tqdm/std.py tqdm/cli.py
 	@python .meta/mkcompletion.py
 
-README.rst: .meta/.readme.rst tqdm/std.py tqdm/cli.py
+README.rst: .meta/readme.rst tqdm/std.py tqdm/cli.py
 	@python .meta/mkdocs.py
 
 snapcraft.yaml: .meta/mksnap.py
@@ -143,8 +143,8 @@ toxclean:
 submodules:
 	git clone git@github.com:tqdm/tqdm.wiki wiki
 	git clone git@github.com:tqdm/tqdm.github.io docs
-	git clone git@github.com:conda-forge/tqdm-feedstock feedstock
-	cd feedstock && git remote add autotick-bot git@github.com:regro-cf-autotick-bot/tqdm-feedstock
+	git clone git@github.com:conda-forge/tqdm-feedstock
+	cd tqdm-feedstock && git remote add autotick-bot git@github.com:regro-cf-autotick-bot/tqdm-feedstock
 
 install:
 	python -m pip install .

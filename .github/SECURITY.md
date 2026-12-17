@@ -9,6 +9,6 @@
 
 ## Security contact information
 
-To report a security vulnerability, please use the
-[Tidelift security contact](https://tidelift.com/security).
-Tidelift will coordinate the fix and disclosure.
+To report a security vulnerability, please email the addresses associated with [@tqdm](https://github.com/tqdm) and [@casperdcl](https://github.com/casperdcl).
+
+We aim to respond within 10 days, and disclose within 30 days or on the next scheduled release (whichever is sooner).
