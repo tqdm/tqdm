@@ -410,6 +410,8 @@ class tqdm(Comparable):
         out  : str
             [H:]MM:SS
         """
+        if t != t or abs(t) == float('inf'):
+            return '?'
         sign = '-' if t < 0 else ''
         mins, s = divmod(abs(int(t)), 60)
         h, m = divmod(mins, 60)
@@ -576,7 +578,7 @@ class tqdm(Comparable):
         try:
             eta_dt = (datetime.now() + timedelta(seconds=remaining)
                       if rate and total else datetime.fromtimestamp(0, timezone.utc))
-        except OverflowError:
+        except (OverflowError, ValueError):
             eta_dt = datetime.max
 
         # format the stats displayed to the left and right sides of the bar
