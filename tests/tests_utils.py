@@ -137,7 +137,7 @@ def test_envwrap_bool(monkeypatch):
 
 
 def test_disp_len_zero_width():
-    """Combining marks and zero-width characters occupy no terminal columns"""
+    """Combining marks and zero-width characters occupy no terminal columns."""
     assert disp_len("abc") == 3
     assert disp_len("e\u0301") == 1  # e + combining acute accent
     assert disp_len("a\u200bb") == 2  # zero-width space
