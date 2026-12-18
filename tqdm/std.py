@@ -785,6 +785,8 @@ class tqdm(Comparable):
         A new instance will be created every time `progress_apply` is called,
         and each instance will automatically `close()` upon completion.
 
+        Use `Index.progress_map(func)` to map a callable over an index.
+
         Parameters
         ----------
         tqdm_kwargs  : arguments for the tqdm instance
@@ -808,6 +810,7 @@ class tqdm(Comparable):
         """
         from warnings import catch_warnings, simplefilter
 
+        from pandas import Index
         from pandas.core.frame import DataFrame
         from pandas.core.series import Series
         try:
@@ -870,7 +873,7 @@ class tqdm(Comparable):
                 if total is None:  # not grouped
                     if df_function == 'applymap':
                         total = df.size
-                    elif isinstance(df, Series):
+                    elif isinstance(df, (Series, Index)):
                         total = len(df)
                     elif (_Rolling_and_Expanding is None or
                           not isinstance(df, _Rolling_and_Expanding)):
@@ -928,6 +931,8 @@ class tqdm(Comparable):
 
         # Monkeypatch pandas to provide easy methods
         # Enable custom tqdm progress in pandas!
+        Index.progress_map = inner_generator('map')
+
         Series.progress_apply = inner_generator()
         SeriesGroupBy.progress_apply = inner_generator()
         Series.progress_map = inner_generator('map')

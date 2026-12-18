@@ -51,6 +51,21 @@ def test_pandas_series(caperr):
     assert err.count('100%') >= 2 and err.count('123/123') >= 2
 
 
+def test_pandas_index(caperr):
+    """Test pandas.Index.progress_map."""
+    tqdm.pandas(leave=True, ascii=True)
+
+    def square(x):
+        return x**2
+
+    index = pd.RangeIndex(5, name='row')
+    pd.testing.assert_index_equal(index.progress_map(square), index.map(square))
+    assert '5/5' in caperr()
+
+    empty = pd.Index([])
+    pd.testing.assert_index_equal(empty.progress_map(square), empty.map(square))
+
+
 @mark.filterwarnings("ignore:DataFrame.applymap has been deprecated:FutureWarning")
 def test_pandas_data_frame(caperr):
     """Test pandas.DataFrame.progress_apply{,map}"""
