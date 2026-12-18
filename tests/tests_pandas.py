@@ -52,7 +52,7 @@ def test_pandas_series(caperr):
 
 
 def test_pandas_index(caperr):
-    """Test pandas.Index.progress_map"""
+    """Test pandas.Index.progress_map."""
     tqdm.pandas(leave=True, ascii=True)
 
     def square(x):
