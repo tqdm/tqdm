@@ -412,7 +412,7 @@ class tqdm(Comparable):
         """
         if t != t or abs(t) == float('inf'):
             return '?'
-            sign = '-' if t < 0 else ''
+        sign = '-' if t < 0 else ''
         mins, s = divmod(abs(int(t)), 60)
         h, m = divmod(mins, 60)
         return f'{sign}{h:d}:{m:02d}:{s:02d}' if h else f'{sign}{m:02d}:{s:02d}'
