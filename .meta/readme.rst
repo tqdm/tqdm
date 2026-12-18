@@ -293,6 +293,18 @@ benefit from ``tqdm``'s ``--update`` and ``--update_to`` flags:
     $ seq 10 | tqdm --update --null  # 1 + 2 + ... + 10 = 55 iterations
     55it [00:00, 90006.52it/s]
 
+To display the estimated local completion time, use the ``eta`` field with
+``datetime`` formatting in ``--bar-format``:
+
+.. code:: sh
+
+    $ seq 10 | tqdm --total 10 --update-to --null \
+      --bar-format '{l_bar}{bar}| ETA: {eta:%H:%M:%S}'
+
+For a date as well as a time, use ``{eta:%Y-%m-%d %H:%M:%S}``.
+The estimate requires a known total and a progress rate. Until these are
+available, ``eta`` is the Unix epoch (1970-01-01 00:00:00 UTC).
+
 FAQ and Known Issues
 --------------------
 
