@@ -8,7 +8,7 @@ from functools import partial, partialmethod, wraps
 from inspect import signature
 from types import NoneType
 # TODO consider using wcswidth third-party package for 0-width characters
-from unicodedata import east_asian_width
+from unicodedata import category, east_asian_width
 from warnings import warn
 from weakref import proxy
 
@@ -334,8 +334,19 @@ def _term_move_up():  # pragma: no cover
     return '' if (os.name == 'nt') and (colorama is None) else '\x1b[A'
 
 
+# zero-width space/joiners, directional marks, word joiner, BOM/ZWNBSP
+_ZERO_WIDTH_CHARS = frozenset('\u200b\u200c\u200d\u200e\u200f\u2060\ufeff')
+
+
+def _char_width(ch):
+    """Number of terminal columns occupied by a single character."""
+    if ch in _ZERO_WIDTH_CHARS or category(ch) in ('Mn', 'Me'):
+        return 0  # zero-width or combining (non-spacing / enclosing) mark
+    return 2 if east_asian_width(ch) in 'FW' else 1
+
+
 def _text_width(s):
-    return sum(2 if east_asian_width(ch) in 'FW' else 1 for ch in str(s))
+    return sum(map(_char_width, str(s)))
 
 
 def disp_len(data):

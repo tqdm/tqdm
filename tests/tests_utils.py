@@ -4,7 +4,7 @@ from typing import Optional
 
 from pytest import warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import disp_len, disp_trim, envwrap
 
 
 def test_envwrap_none_default(monkeypatch):
@@ -134,3 +134,18 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+def test_disp_len_zero_width():
+    """Combining marks and zero-width characters occupy no terminal columns."""
+    assert disp_len("abc") == 3
+    assert disp_len("e\u0301") == 1  # e + combining acute accent
+    assert disp_len("a\u200bb") == 2  # zero-width space
+    assert disp_len("a\u200d\u200cb") == 2  # zero-width joiner/non-joiner
+    assert disp_len("\u65e5\u672c\u8a9e") == 6  # wide characters still count double
+    assert disp_len("\x1b[31me\u0301\x1b[0m") == 1  # ANSI codes ignored
+
+
+def test_disp_trim_zero_width():
+    assert disp_trim("e\u0301e\u0301e\u0301", 2) == "e\u0301e\u0301"
+    assert disp_trim("a\u200bbc", 2) == "a\u200bb"
