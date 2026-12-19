@@ -1,0 +1,20 @@
+name: Scorecard
+on:
+  schedule: [{cron: '3 2 * * 2'}]  # M H d m w (Tue 2:03)
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  scorecard:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, id-token: write, security-events: write}
+    steps:
+    - uses: actions/checkout@v7
+      with: {persist-credentials: false}
+    - uses: ossf/scorecard-action@v2.6.0
+      with:
+        results_file: results.sarif
+        results_format: sarif
+        publish_results: true
+        file_mode: git  # because archive misses files due to .gitattributes export-ignore
+    - uses: github/codeql-action/upload-sarif@v4
+      with: {sarif_file: results.sarif}
