@@ -171,7 +171,7 @@ def test_main_misc_options(capsysbinary, monkeypatch):
 
 
 def test_main_option_values_with_dashes(capsysbinary, monkeypatch):
-    """option values may contain words starting with `-` (e.g. `--desc "run -x"`)"""
+    """Option values may contain words starting with `-` (e.g. `--desc "run -x"`)."""
     monkeypatch.setattr(sys, 'stdin', [b'a\n', b'b\n'])
     main(sys.stderr, ['--desc', 'run -x --y', '--total', '2'])
     out, err = capsysbinary.readouterr()
