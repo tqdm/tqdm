@@ -968,6 +968,9 @@ class tqdm(Comparable):
         """see tqdm.tqdm for arguments"""
         if file is None:
             file = sys.stderr
+            if file is None and not gui:
+                # Windowed applications can have no standard error stream.
+                disable = True
 
         if write_bytes:
             # Despite coercing unicode into bytes, py2 sys.std* streams

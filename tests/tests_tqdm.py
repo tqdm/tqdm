@@ -1293,6 +1293,29 @@ def test_autoenable_TTY(tmp_file):
     assert tmp_file.getvalue() != ''
 
 
+@mark.parametrize('disable', [False, None])
+def test_missing_stderr(monkeypatch, disable):
+    monkeypatch.setattr(sys, 'stderr', None)
+    assert list(tqdm(range(3), disable=disable)) == [0, 1, 2]
+
+
+def test_missing_stderr_with_explicit_file(monkeypatch, tmp_file):
+    monkeypatch.setattr(sys, 'stderr', None)
+    list(tqdm(range(3), file=tmp_file))
+    assert '100%' in tmp_file.getvalue()
+
+
+def test_missing_stderr_with_gui(monkeypatch):
+    class GuiTqdm(tqdm):
+        def display(self, *args, **kwargs):
+            pass
+
+    monkeypatch.setattr(sys, 'stderr', None)
+    with GuiTqdm(total=3, gui=True) as bar:
+        bar.update(3)
+        assert bar.n == 3
+
+
 def test_deprecation_exception(tmp_file):
     """Test `TqdmDeprecationWarning` with & without `fp_write`"""
     with raises(TqdmDeprecationWarning):
