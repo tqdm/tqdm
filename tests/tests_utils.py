@@ -1,10 +1,11 @@
 from ast import literal_eval
 from collections import defaultdict
+from io import StringIO
 from typing import Optional
 
-from pytest import warns
+from pytest import raises, warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import Comparable, envwrap
 
 
 def test_envwrap_none_default(monkeypatch):
@@ -134,3 +135,38 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+class _Comparable(Comparable):
+    def __init__(self, value):
+        self._comparable = value
+
+
+def test_comparable_ordering():
+    a, b = _Comparable(1), _Comparable(2)
+    assert a < b
+    assert a <= b
+    assert a != b
+    assert b > a
+    assert b >= a
+    assert _Comparable(1) == a
+    assert not _Comparable(1) != a
+
+
+def test_comparable_with_unrelated_type():
+    """Comparing with an unrelated type must not raise."""
+    a = _Comparable(1)
+    assert not a == 1
+    assert a != 1
+    assert not a == object()
+    with raises(TypeError):
+        a < 1
+    with raises(TypeError):
+        a >= object()
+
+
+def test_tqdm_comparison_with_unrelated_type():
+    from tqdm import tqdm
+    with tqdm(total=1, file=StringIO(), disable=True) as bar:
+        assert not bar == 1
+        assert bar != 1
