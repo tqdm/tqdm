@@ -351,6 +351,10 @@ class tqdm(Comparable):
         Bar colour (e.g. 'green', '#00ff00').
     delay  : float, optional
         Don't display until [default: 0] seconds have elapsed.
+    rate_fmt  : str, optional
+        Numeric format specifier for iteration and inverse rates
+        [default: '5.2f']. Use '5.0f' for no decimal places.
+        Ignored when automatic SI scaling is enabled.
     gui  : bool, optional
         WARNING: internal parameter - do not use.
         Use tqdm.gui.tqdm(...) instead. If set, will attempt to use
@@ -464,7 +468,7 @@ class tqdm(Comparable):
     def format_meter(n, total, elapsed, ncols=None, prefix='',
                      ascii=False,  # pylint: disable=redefined-builtin
                      unit='it', unit_scale=False, rate=None, bar_format=None, postfix=None,
-                     unit_divisor=1000, initial=0, colour=None, **extra_kwargs):
+                     unit_divisor=1000, initial=0, colour=None, rate_fmt='5.2f', **extra_kwargs):
         """
         Return a string-based progress bar given some parameters
 
@@ -524,6 +528,9 @@ class tqdm(Comparable):
             The initial counter value [default: 0].
         colour  : str, optional
             Bar colour (e.g. 'green', '#00ff00').
+        rate_fmt  : str, optional
+            Numeric format specifier for iteration and inverse rates
+            [default: '5.2f']. Ignored when automatic SI scaling is enabled.
 
         Returns
         -------
@@ -552,10 +559,10 @@ class tqdm(Comparable):
             rate = (n - initial) / elapsed
         inv_rate = 1 / rate if rate else None
         format_sizeof = tqdm.format_sizeof
-        rate_noinv_fmt = ((format_sizeof(rate) if unit_scale else f'{rate:5.2f}')
+        rate_noinv_fmt = ((format_sizeof(rate) if unit_scale else f'{rate:{rate_fmt}}')
                           if rate else '?') + unit + '/s'
         rate_inv_fmt = (
-            (format_sizeof(inv_rate) if unit_scale else f'{inv_rate:5.2f}')
+            (format_sizeof(inv_rate) if unit_scale else f'{inv_rate:{rate_fmt}}')
             if inv_rate else '?') + 's/' + unit
         rate_fmt = rate_inv_fmt if inv_rate and inv_rate > 1 else rate_noinv_fmt
 
@@ -964,7 +971,7 @@ class tqdm(Comparable):
                  disable=False, unit='it', unit_scale=False, dynamic_ncols=False, smoothing=0.3,
                  bar_format=None, initial=0, position=None, postfix=None, unit_divisor=1000,
                  write_bytes=False, lock_args=None, nrows=None, colour=None, delay=0.0, gui=False,
-                 **kwargs):
+                 rate_fmt='5.2f', **kwargs):
         """see tqdm.tqdm for arguments"""
         if file is None:
             file = sys.stderr
@@ -1078,6 +1085,7 @@ class tqdm(Comparable):
         self._ema_dt = EMA(smoothing)
         self._ema_miniters = EMA(smoothing)
         self.bar_format = bar_format
+        self.rate_fmt = rate_fmt
         self.postfix = None
         self.colour = colour
         self._time = time
@@ -1466,6 +1474,7 @@ class tqdm(Comparable):
             'ascii': self.ascii, 'unit': self.unit, 'unit_scale': self.unit_scale,
             'rate': self._ema_dn() / self._ema_dt() if self._ema_dt() else None,
             'bar_format': self.bar_format, 'postfix': self.postfix,
+            'rate_fmt': self.rate_fmt,
             'unit_divisor': self.unit_divisor, 'initial': self.initial,
             'colour': self.colour}
 
