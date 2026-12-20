@@ -133,23 +133,45 @@ class FormatReplace:
 
 class Comparable:
     """Assumes child has self._comparable attr/@property"""
+    def _other_comparable(self, other):
+        """`other`'s comparable value, or `NotImplemented` if it has none."""
+        return getattr(other, '_comparable', NotImplemented)
+
     def __lt__(self, other):
-        return self._comparable < other._comparable
+        other_comparable = self._other_comparable(other)
+        if other_comparable is NotImplemented:
+            return NotImplemented
+        return self._comparable < other_comparable
 
     def __le__(self, other):
-        return (self < other) or (self == other)
+        other_comparable = self._other_comparable(other)
+        if other_comparable is NotImplemented:
+            return NotImplemented
+        return self._comparable <= other_comparable
 
     def __eq__(self, other):
-        return self._comparable == other._comparable
+        other_comparable = self._other_comparable(other)
+        if other_comparable is NotImplemented:
+            return NotImplemented
+        return self._comparable == other_comparable
 
     def __ne__(self, other):
-        return not self == other
+        other_comparable = self._other_comparable(other)
+        if other_comparable is NotImplemented:
+            return NotImplemented
+        return self._comparable != other_comparable
 
     def __gt__(self, other):
-        return not self <= other
+        other_comparable = self._other_comparable(other)
+        if other_comparable is NotImplemented:
+            return NotImplemented
+        return self._comparable > other_comparable
 
     def __ge__(self, other):
-        return not self < other
+        other_comparable = self._other_comparable(other)
+        if other_comparable is NotImplemented:
+            return NotImplemented
+        return self._comparable >= other_comparable
 
 
 class ObjectWrapper:
