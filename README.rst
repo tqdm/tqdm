@@ -483,6 +483,10 @@ Parameters
     Bar colour (e.g. 'green', '#00ff00').
 * delay  : float, optional  
     Don't display until [default: 0] seconds have elapsed.
+* rate_fmt  : str, optional  
+    Numeric format specifier for iteration and inverse rates
+    [default: '5.2f']. Use '5.0f' for no decimal places.
+    Ignored when automatic SI scaling is enabled.
 
 Extra CLI Options
 ~~~~~~~~~~~~~~~~~

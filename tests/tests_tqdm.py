@@ -1579,3 +1579,22 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+def test_format_meter_rate_fmt():
+    format_meter = tqdm.format_meter
+    assert format_meter(15, None, 2) == '15it [00:02,  7.50it/s]'
+    assert format_meter(15, None, 2, rate_fmt='5.0f') == '15it [00:02,     8it/s]'
+    assert format_meter(2, 10, 5, rate_fmt='5.1f', bar_format='{rate_fmt}') == '  2.5s/it'
+    assert format_meter(0, 10, 0, rate_fmt='5.0f', bar_format='{rate_fmt}') == '?it/s'
+
+
+def test_rate_fmt(tmp_file):
+    for kwargs, expected in [({}, ' 7.50files/s'), ({'rate_fmt': '5.0f'}, '    8files/s')]:
+        with tqdm(total=15, file=tmp_file, unit='files', bar_format='{rate_fmt}',
+                  mininterval=0, **kwargs) as t:
+            timer = cpu_timify(t)
+            timer.sleep(2)
+            t.update(15)
+            assert str(t) == expected
+        assert get_bar(tmp_file.getvalue(), -1) == expected
