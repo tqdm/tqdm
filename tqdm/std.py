@@ -1110,7 +1110,7 @@ class tqdm(Comparable):
 
     def __bool__(self):
         if self.total is not None:
-            return self.total > 0
+            return bool(self.total > 0)
         if self.iterable is None:
             raise TypeError('bool() undefined when iterable == total == None')
         return bool(self.iterable)
