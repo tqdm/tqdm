@@ -1415,6 +1415,14 @@ def test_threading(process_lock):
 
 
 @mark.parametrize("disable", [False, True])
+def test_bool_numpy_total(disable):
+    np = importorskip('numpy')
+    for total in (np.int64(0), np.int64(10)):
+        with tqdm(total=total, disable=disable) as t:
+            assert bool(t) is bool(total)
+
+
+@mark.parametrize("disable", [False, True])
 def test_bool(disable):
     kwargs = {'disable': disable}
     with trange(10, **kwargs) as t:
