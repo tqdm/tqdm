@@ -80,14 +80,13 @@ class TMonitor(Thread):
                     # Check event in loop to reduce blocking time on exit
                     if self.was_killed.is_set():
                         return
-                    # Only if mininterval > 1 (else iterations are just slow)
-                    # and last refresh exceeded maxinterval
+                    # A slow iteration can leave an automatic threshold too high.
                     if (
-                        instance.miniters > 1
+                        instance.dynamic_miniters
+                        and instance.miniters > 1
                         and (cur_t - instance.last_print_t) >= instance.maxinterval
                     ):
                         # force bypassing miniters on next iteration
-                        # (dynamic_miniters adjusts mininterval automatically)
                         instance.miniters = 1
                         # Refresh now! (works only for manual tqdm)
                         instance.refresh(nolock=True)

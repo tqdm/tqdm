@@ -412,8 +412,8 @@ Parameters
 * maxinterval  : float, optional  
     Maximum progress display update interval [default: 10] seconds.
     Automatically adjusts ``miniters`` to correspond to ``mininterval``
-    after long display update lag. Only works if ``dynamic_miniters``
-    or monitor thread is enabled.
+    after long display update lag. Only applies when ``miniters``
+    is left at its default (``None``).
 * miniters  : int or float, optional  
     Minimum progress display update interval, in iterations.
     If 0 and ``dynamic_miniters``, will automatically adjust to equal
@@ -1388,15 +1388,12 @@ large number. When iteration rate subsequently slows, ``miniters`` will
 remain large and thus reduce display update frequency. To address this:
 
 - ``maxinterval`` defines the maximum time between display refreshes.
-  A concurrent monitoring thread checks for overdue updates and forces one
-  where necessary.
+  The monitor can lower an automatically chosen ``miniters`` to force a
+  refresh. An explicit ``miniters`` stays fixed even after ``maxinterval``.
 
-The monitoring thread should not have a noticeable overhead, and guarantees
-updates at least every 10 seconds by default.
-This value can be directly changed by setting the ``monitor_interval`` of
-any ``tqdm`` instance (i.e. ``t = tqdm.tqdm(...); t.monitor_interval = 2``).
-The monitor thread may be disabled application-wide by setting
-``tqdm.tqdm.monitor_interval = 0`` before instantiation of any ``tqdm`` bar.
+The monitoring thread checks for overdue updates every 10 seconds by default.
+To change this interval, set ``tqdm.tqdm.monitor_interval`` before creating
+the first bar. Set it to ``0`` to disable the monitor application-wide.
 
 
 Merch

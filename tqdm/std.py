@@ -280,8 +280,8 @@ class tqdm(Comparable):
     maxinterval  : float, optional
         Maximum progress display update interval [default: 10] seconds.
         Automatically adjusts `miniters` to correspond to `mininterval`
-        after long display update lag. Only works if `dynamic_miniters`
-        or monitor thread is enabled.
+        after long display update lag. Only applies when `miniters`
+        is left at its default (`None`).
     miniters  : int or float, optional
         Minimum progress display update interval, in iterations.
         If 0 and `dynamic_miniters`, will automatically adjust to equal
