@@ -8,6 +8,7 @@ from ast import literal_eval
 from textwrap import indent
 
 from .std import TqdmKeyError, TqdmTypeError, tqdm
+from .utils import _cast
 from .version import __version__
 
 __all__ = ["main"]
@@ -26,11 +27,10 @@ def cast(val, typ):
 
     # sys.stderr.write('\ndebug | `val:type`: `' + val + ':' + typ + '`.\n')
     if typ == 'bool':
-        if (val == 'True') or (val == ''):
-            return True
-        if val == 'False':
-            return False
-        raise TqdmTypeError(val + ' : ' + typ)
+        try:
+            return _cast(val, bool) if val else True
+        except TypeError as exc:
+            raise TqdmTypeError(f"{val} : {typ}") from exc
     if typ == 'chr':
         if len(val) == 1:
             return val.encode()
@@ -57,7 +57,7 @@ def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
     """
     Params
     ------
-    fin  : binary file with `read(buf_size : int)` method
+    fin  : binary file with `read1`/`read(size: int)` method
     fout  : binary file with `write` (and optionally `flush`) methods.
     callback  : function(float), e.g.: `tqdm.update`
     callback_len  : If (default: True) do `callback(len(buffer))`.
@@ -66,8 +66,10 @@ def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
     fp_write = fout.write
 
     if not delim:
+        # read1 doesn't wait for a full buffer, but costs a syscall per call
+        fin_read = getattr(fin, 'read1', fin.read) if buf_size >= 32768 else fin.read
         while True:
-            tmp = fin.read(buf_size)
+            tmp = fin_read(buf_size)
 
             # flush at EOF
             if not tmp:
@@ -127,8 +129,8 @@ CLI_EXTRA_DOC = r"""
         Delimiting character [default: '\n']. Use '\0' for null.
         N.B.: on Windows systems, Python converts '\n' to '\r\n'.
     buf_size  : int, optional
-        String buffer size in bytes [default: 256]
-        used when `delim` is specified.
+        String buffer size in bytes [default: 256, or 65536 with `bytes`]
+        used when `delim` or `bytes` is specified.
     bytes  : bool, optional
         If true, will count bytes, ignore `delim`, and default
         `unit_scale` to True, `unit_divisor` to 1024, and `unit` to 'B'.
@@ -243,7 +245,7 @@ Options:
             stdout_write(i)
         raise
     else:
-        buf_size = tqdm_args.pop('buf_size', 256)
+        buf_size = tqdm_args.pop('buf_size', 65536 if delim_per_char else 256)
         delim = tqdm_args.pop('delim', b'\\n')
         tee = tqdm_args.pop('tee', False)
         manpath = tqdm_args.pop('manpath', None)
@@ -258,10 +260,7 @@ Options:
             stdout = getattr(stdout, 'buffer', stdout)
         stdin = getattr(sys.stdin, 'buffer', sys.stdin)
         if manpath or comppath:
-            try:  # py<3.9
-                import importlib_resources as resources
-            except ImportError:
-                from importlib import resources
+            from importlib import resources
             from pathlib import Path
 
             def cp(name, dst):
