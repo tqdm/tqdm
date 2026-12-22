@@ -151,8 +151,9 @@ class tqdm_notebook(std_tqdm):
         if not msg and not close:
             d = self.format_dict
             # remove {bar}
-            d['bar_format'] = (d['bar_format'] or "{l_bar}<bar/>{r_bar}").replace(
-                "{bar}", "<bar/>")
+            d['bar_format'] = re.sub(
+                r"\{bar(?::[^{}]*)?\}", "<bar/>",
+                d['bar_format'] or "{l_bar}<bar/>{r_bar}")
             msg = self.format_meter(**d)
 
         ltext, pbar, rtext = self.container.children
