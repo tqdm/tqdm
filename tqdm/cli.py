@@ -99,16 +99,19 @@ def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
             getattr(fout, 'flush', lambda: None)()
             return  # n
 
+        search_from = max(0, len(buf) - len_delim + 1)
+        buf += tmp
+        pos = 0
         while True:
-            i = tmp.find(delim)
+            i = buf.find(delim, pos if pos > search_from else search_from)
             if i < 0:
-                buf += tmp
+                if pos:
+                    buf = buf[pos:]
                 break
-            fp_write(buf + tmp[:i + len(delim)])
+            fp_write(buf[pos:i + len_delim])
             # n += 1
-            callback(1 if callback_len else (buf + tmp[:i]))
-            buf = b''
-            tmp = tmp[i + len_delim:]
+            callback(1 if callback_len else buf[pos:i])
+            pos = i + len_delim
 
 
 # ((opt, type), ... )
