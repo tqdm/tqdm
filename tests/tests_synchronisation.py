@@ -1,4 +1,5 @@
 import atexit
+from io import StringIO
 from threading import Event, RLock, Thread, current_thread
 from time import sleep, time
 
@@ -135,6 +136,25 @@ def test_monitoring_and_cleanup(fake_sleep):
         # Wait for the monitor to get out of sleep's loop and update
         # tqdm
         assert t.miniters == 1  # check that monitor corrected miniters
+
+
+def test_monitoring_skips_cleared_bar(fake_sleep):
+    """A bar cleared for user input must not be redrawn by the monitor."""
+    maxinterval = tqdm.monitor_interval
+    buf = StringIO()
+    with tqdm(total=1000, mininterval=0, maxinterval=maxinterval, smoothing=0,
+              file=buf) as t:
+        cpu_timify(t, Time)
+        t.update(5)  # dynamic miniters is now > 1
+        assert t.miniters > 1
+        t.clear()
+        before = buf.getvalue()
+        Time.fake_sleep(maxinterval * 2)
+        timeend = Time.time()
+        while t.miniters > 1 or t.monitor.woken < timeend:
+            Time.fake_sleep(1)
+        assert t.miniters == 1
+        assert buf.getvalue() == before
 
 
 def test_monitoring_multi(fake_sleep):

@@ -90,7 +90,8 @@ class TMonitor(Thread):
                         # (dynamic_miniters adjusts mininterval automatically)
                         instance.miniters = 1
                         # Refresh now! (works only for manual tqdm)
-                        instance.refresh(nolock=True)
+                        if not getattr(instance, '_cleared', False):
+                            instance.refresh(nolock=True)
                     # Remove accidental long-lived strong reference
                     del instance
                 if instances != self.get_instances():  # pragma: nocover
