@@ -214,8 +214,9 @@ Options:
     elif any(v in argv for v in ('-h', '--help')):
         sys.stdout.write(d + '\n')
         sys.exit(0)
-    elif argv and argv[0][:2] != '--':
-        sys.stderr.write(f"Error:Unknown argument:{argv[0]}\n{help_short}")
+    unknown_arg = argv[0] if argv and not argv[0].startswith('-') else None
+    if unknown_arg is not None:
+        argv = []
 
     argv = RE_SHLEX.split(' '.join(["tqdm"] + argv))
     opts = dict(zip(argv[1::3], argv[3::3]))
@@ -225,6 +226,8 @@ Options:
 
     tqdm_args = {'file': fp}
     try:
+        if unknown_arg is not None:
+            raise TqdmKeyError(f"Unknown argument:{unknown_arg}")
         for (o, v) in opts.items():
             o = o.replace('-', '_')
             try:

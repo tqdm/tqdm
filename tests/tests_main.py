@@ -217,6 +217,11 @@ def test_exceptions(capsysbinary, monkeypatch):
     out, _ = capsysbinary.readouterr()
     assert norm(out) == IN_DATA
 
+    with raises(TqdmKeyError, match="Unknown argument:invalid_arg"):
+        main(sys.stderr, argv=['invalid_arg'])
+    out, _ = capsysbinary.readouterr()
+    assert norm(out) == IN_DATA
+
     with raises(TqdmKeyError, match="Can only have one of --"):
         main(sys.stderr, argv=['--update', '--update_to'])
     out, _ = capsysbinary.readouterr()
