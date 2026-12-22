@@ -1579,3 +1579,21 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+def test_stderr_none(monkeypatch):
+    """Test no console (e.g. `pythonw`, `pyinstaller --windowed`)"""
+    monkeypatch.setattr(sys, 'stderr', None)
+    assert list(tqdm(range(3))) == [0, 1, 2]
+    with tqdm(total=3, disable=False) as t:
+        assert t.disable
+        t.update(3)
+
+    class TqdmGui(tqdm):
+        def display(self, *_, **__):
+            pass
+
+    with TqdmGui(total=3, gui=True) as t:  # GUI bars don't need a console
+        assert not t.disable
+        t.update(3)
+        assert t.n == 3
