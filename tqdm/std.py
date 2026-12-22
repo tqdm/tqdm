@@ -988,17 +988,6 @@ class tqdm(Comparable):
         if total == float("inf"):
             total = None  # same as unknown
 
-        if disable:
-            self.iterable = iterable
-            self.disable = disable
-            with self._lock:
-                self.pos = self._get_free_pos(self)
-                self._instances.remove(self)
-            self.n = initial
-            self.total = total
-            self.leave = leave
-            return
-
         if kwargs:
             self.disable = True
             with self._lock:
@@ -1107,6 +1096,9 @@ class tqdm(Comparable):
         self.last_print_t = self._time()
         # NB: Avoid race conditions by setting start_t at the very end of init
         self.start_t = self.last_print_t
+        if self.disable:
+            with self._lock:
+                self._instances.remove(self)
 
     def __bool__(self):
         if self.total is not None:
@@ -1352,6 +1344,8 @@ class tqdm(Comparable):
                     return False
             else:
                 self._lock.acquire()
+        if not self.gui and self not in self._instances:
+            self._instances.add(self)
         self.display()
         if not nolock:
             self._lock.release()

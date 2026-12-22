@@ -697,6 +697,18 @@ def test_disable(caperr):
     assert not caperr()
 
 
+def test_enable_disabled_bar(caperr):
+    buf = UnicodeIO()
+    bar = tqdm(total=2, disable=True, file=buf, mininterval=0, miniters=1)
+    assert buf.getvalue() == ''
+    bar.disable = False
+    bar.update()
+    assert bar.n == 1
+    assert '1/2' in buf.getvalue()
+    bar.close()
+    assert not caperr()
+
+
 def test_infinite_total():
     for _ in tqdm(range(3), total=float("inf")):
         pass
