@@ -1,3 +1,7 @@
+import sys
+from importlib import import_module
+from unittest.mock import Mock
+
 from pytest import importorskip, mark
 
 from tqdm import tqdm
@@ -40,3 +44,18 @@ def test_map(tqdm_kwargs):
     gen = tmap(lambda x: x + 1, a, **tqdm_kwargs)
     assert gen != b
     assert list(gen) == b
+
+
+@mark.parametrize('name,bot_io', [
+    ('telegram', 'TelegramIO'), ('discord', 'DiscordIO'), ('slack', 'SlackIO')])
+def test_bot_leave_false(name, bot_io, monkeypatch, tmp_file):
+    """A cleared bar returns the cursor to the start of the line"""
+    if name == 'slack':
+        monkeypatch.setitem(sys.modules, 'slack_sdk', Mock())
+    else:
+        importorskip('requests')
+    module = import_module(f'tqdm.contrib.{name}')
+    monkeypatch.setattr(module, bot_io, Mock())
+    for _ in module.tqdm(range(3), file=tmp_file, leave=False):
+        pass
+    assert tmp_file.getvalue().endswith('\r')
