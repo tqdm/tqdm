@@ -142,4 +142,4 @@ def test_simple_text_io_wrapper_write_returns_character_count():
     wrapper = SimpleTextIOWrapper(buf, encoding='utf-8')
     assert wrapper.write('héllo') == 5
     assert wrapper.write('\u2588\u2589') == 2
-    assert buf.getvalue() == 'héllo\u2588\u2589'.encode('utf-8')
+    assert buf.getvalue() == 'héllo\u2588\u2589'.encode()
