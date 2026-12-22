@@ -1318,6 +1318,7 @@ class tqdm(Comparable):
         """Clear current bar display."""
         if self.disable:
             return
+        self._cleared = True
 
         if not nolock:
             self._lock.acquire()
@@ -1484,6 +1485,7 @@ class tqdm(Comparable):
         """
         if pos is None:
             pos = abs(self.pos)
+        self._cleared = False
 
         nrows = self.nrows or 20
         if pos >= nrows - 1:
