@@ -1,10 +1,11 @@
 from ast import literal_eval
 from collections import defaultdict
+from io import BytesIO
 from typing import Optional
 
 from pytest import warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import SimpleTextIOWrapper, envwrap
 
 
 def test_envwrap_none_default(monkeypatch):
@@ -134,3 +135,11 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+def test_simple_text_io_wrapper_write_returns_character_count():
+    buf = BytesIO()
+    wrapper = SimpleTextIOWrapper(buf, encoding='utf-8')
+    assert wrapper.write('héllo') == 5
+    assert wrapper.write('\u2588\u2589') == 2
+    assert buf.getvalue() == 'héllo\u2588\u2589'.encode()
