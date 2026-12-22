@@ -30,12 +30,6 @@ def _is_console_logging_handler(handler):
             and handler.stream in {sys.stdout, sys.stderr})
 
 
-def _get_first_found_console_logging_handler(handlers):
-    for handler in handlers:
-        if _is_console_logging_handler(handler):
-            return handler
-
-
 @contextmanager
 def logging_redirect_tqdm(
     loggers: list[logging.Logger] | None = None,
@@ -74,16 +68,19 @@ def logging_redirect_tqdm(
     original_handlers_list = [logger.handlers for logger in loggers]
     try:
         for logger in loggers:
-            orig_handler = _get_first_found_console_logging_handler(logger.handlers)
-            if orig_handler is not None:
+            tqdm_handlers = []
+            for orig_handler in filter(_is_console_logging_handler, logger.handlers):
                 tqdm_handler = _TqdmLoggingHandler(tqdm_class)
                 tqdm_handler.setFormatter(orig_handler.formatter)
+                tqdm_handler.setLevel(orig_handler.level)
                 tqdm_handler.stream = orig_handler.stream
                 for log_filter in orig_handler.filters:
                     tqdm_handler.addFilter(log_filter)
+                tqdm_handlers.append(tqdm_handler)
+            if tqdm_handlers:
                 logger.handlers = [
                     handler for handler in logger.handlers
-                    if not _is_console_logging_handler(handler)] + [tqdm_handler]
+                    if not _is_console_logging_handler(handler)] + tqdm_handlers
         yield
     finally:
         for logger, original_handlers in zip(loggers, original_handlers_list):
