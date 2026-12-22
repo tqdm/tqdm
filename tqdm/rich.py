@@ -6,8 +6,8 @@ Usage:
 >>> for i in trange(10):
 ...     ...
 """
+from collections.abc import Iterable
 from contextlib import nullcontext
-from typing import Iterable
 from warnings import warn
 
 from rich.console import Console
