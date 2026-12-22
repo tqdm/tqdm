@@ -17,7 +17,7 @@ def test_rich_no_total(capsys):
 @mark.filterwarnings("ignore:rich is experimental/alpha:"
                      "tqdm.std.TqdmExperimentalWarning")
 def test_rich_ascii(capsys):
-    """Test `trrange` with `ascii=True`, i.e. rendering via `ASCIIConsole`"""
+    """Test `trrange` with `ascii=True`, i.e. rendering via `ASCIIConsole`."""
     rich = importorskip('tqdm.rich')
     with rich.trange(3, ascii=True, ncols=60) as pbar:
         assert list(pbar) == [0, 1, 2]
@@ -28,7 +28,7 @@ def test_rich_ascii(capsys):
 
 
 def test_rich_fraction_column():
-    """Test `FractionColumn` for different totals & unit scaling"""
+    """Test `FractionColumn` for different totals & unit scaling."""
     rich = importorskip('tqdm.rich')
 
     class Task:
@@ -49,7 +49,7 @@ def test_rich_fraction_column():
 
 
 def test_rich_rate_column():
-    """Test `RateColumn` fallback, derivation, inversion"""
+    """Test `RateColumn` fallback, derivation, inversion."""
     rich = importorskip('tqdm.rich')
 
     class Task:
