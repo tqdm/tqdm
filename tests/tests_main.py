@@ -226,3 +226,42 @@ def test_exceptions(capsysbinary, monkeypatch):
     for i in ('-h', '--help', '-v', '--version'):
         with raises(SystemExit):
             main(argv=[i])
+
+
+def test_main_multibyte_delim(capsysbinary, monkeypatch):
+    """Test multi-byte --delim across read buffer boundaries."""
+    from tqdm.cli import posix_pipe
+
+    delim = 'é'.encode()
+    # Delimiter splits across buf_size=2: b'a\xc3' | b'\xa9b' | b'b\xc3' | b'\xa9'
+    data = delim.join((b'a', b'bb', b'c')) + delim
+    out = BytesIO()
+    counts = []
+    posix_pipe(
+        BytesIO(data), out, delim=delim, buf_size=2, callback=counts.append)
+    assert out.getvalue() == data
+    assert sum(counts) == 3
+
+    # Test callback_len=False (--update style) with 4-byte delim & buf_size=1
+    delim4 = '😀'.encode()
+    update_data = delim4.join((b'1', b'22', b'3'))
+    out4 = BytesIO()
+    items = []
+    posix_pipe(
+        BytesIO(update_data), out4, delim=delim4, buf_size=1,
+        callback=items.append, callback_len=False)
+    assert out4.getvalue() == update_data
+    assert items == [b'1', b'22', b'3']
+
+    # End-to-end CLI invocation with --delim and --update --delim
+    monkeypatch.setattr(sys, 'stdin', BytesIO(data))
+    main(sys.stderr, ['--desc', 'UTF-8 delim', '--ascii', 'True',
+                      '--delim', 'é', '--buf_size', '2'])
+    cli_out, _ = capsysbinary.readouterr()
+    assert cli_out == data
+
+    cli_update_data = delim.join((b'1', b'2', b'3')) + delim
+    monkeypatch.setattr(sys, 'stdin', BytesIO(cli_update_data))
+    main(sys.stderr, ['--update', '--delim', 'é', '--buf_size', '2'])
+    cli_update_out, _ = capsysbinary.readouterr()
+    assert cli_update_out == cli_update_data
