@@ -128,8 +128,9 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
         self._tk_n_var.set(self.n)
         d = self.format_dict
         # remove {bar}
-        d['bar_format'] = (d['bar_format'] or "{l_bar}<bar/>{r_bar}").replace(
-            "{bar}", "<bar/>")
+        d['bar_format'] = re.sub(
+            r"\{bar(?::[^{}]*)?\}", "<bar/>",
+            d['bar_format'] or "{l_bar}<bar/>{r_bar}")
         msg = self.format_meter(**d)
         if '<bar/>' in msg:
             msg = "".join(re.split(r'\|?<bar/>\|?', msg, maxsplit=1))
