@@ -40,6 +40,24 @@ def test_concurrent_map_unknown_len(mapper, caperr):
     assert '9it [' in err
 
 
+@mark.parametrize("recycle", [False, True])
+def test_process_map_spawn_lock(recycle, monkeypatch):
+    """A fork lock cannot be passed to workers started via spawn."""
+    from multiprocessing import get_context, get_start_method
+
+    from tqdm.std import TqdmDefaultWriteLock
+
+    if get_start_method() != 'fork':
+        skip("requires fork as the default start method")
+    if recycle and sys.version_info < (3, 11):
+        skip("max_tasks_per_child requires Python 3.11+")
+    original = TqdmDefaultWriteLock()
+    monkeypatch.setattr(concurrent.tqdm_auto, '_lock', original, raising=False)
+    kwargs = {'max_tasks_per_child': 2} if recycle else {'mp_context': get_context('spawn')}
+    assert process_map(dummy_func, [1], max_workers=1, disable=True, **kwargs) == [2]
+    assert concurrent.tqdm_auto.get_lock() is original
+
+
 def check_lock(args):
     """Check that another interpreter cannot acquire a held tqdm lock"""
     from os.path import exists
