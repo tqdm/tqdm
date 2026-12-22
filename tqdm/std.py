@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from numbers import Number
 from time import time
-from typing import Optional
+from typing import Optional, Union
 from warnings import warn
 from weakref import WeakSet
 
@@ -955,9 +955,11 @@ class tqdm(Comparable):
             _Rolling_and_Expanding.progress_apply = inner_generator()
 
     # override defaults via env vars
-    @envwrap("tqdm", is_method=True, types={'total': float, 'ncols': int, 'miniters': float,
+    @envwrap("tqdm", is_method=True, types={'total': float, 'leave': Optional[bool], 'ncols': int,
+                                            'miniters': float, 'ascii': Union[bool, str],
                                             'disable': Optional[bool],
-                                            'position': int, 'nrows': int})
+                                            'unit_scale': Union[int, float], 'initial': float,
+                                            'position': int, 'unit_divisor': float, 'nrows': int})
     def __init__(self, iterable=None, desc=None, total=None, leave=True, file=None,
                  ncols=None, mininterval=0.1, maxinterval=10.0, miniters=None,
                  ascii=None,  # pylint: disable=redefined-builtin
