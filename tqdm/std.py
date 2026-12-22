@@ -430,7 +430,10 @@ class tqdm(Comparable):
         out  : str
             Formatted number.
         """
-        f = f'{n:.3g}'.replace('e+0', 'e+').replace('e-0', 'e-')
+        try:
+            f = f'{n:.3g}'.replace('e+0', 'e+').replace('e-0', 'e-')
+        except (ValueError, OverflowError):
+            return str(n)
         n = str(n)
         return f if len(f) < len(n) else n
 

@@ -168,6 +168,8 @@ def test_format_num():
     assert format_num(1239876) == '1' '239' '876'
     assert format_num(0.00001234) == '1.23e-5'
     assert format_num(-0.1234) == '-0.123'
+    huge = 10 ** 400
+    assert format_num(huge) == str(huge)
 
 
 def test_format_meter():
