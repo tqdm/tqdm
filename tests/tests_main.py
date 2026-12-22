@@ -232,7 +232,7 @@ def test_main_multibyte_delim(capsysbinary, monkeypatch):
     """Test multi-byte --delim across read buffer boundaries."""
     from tqdm.cli import posix_pipe
 
-    delim = 'é'.encode('utf-8')
+    delim = 'é'.encode()
     # Delimiter splits across buf_size=2: b'a\xc3' | b'\xa9b' | b'b\xc3' | b'\xa9'
     data = delim.join((b'a', b'bb', b'c')) + delim
     out = BytesIO()
@@ -243,7 +243,7 @@ def test_main_multibyte_delim(capsysbinary, monkeypatch):
     assert sum(counts) == 3
 
     # Test callback_len=False (--update style) with 4-byte delim & buf_size=1
-    delim4 = '😀'.encode('utf-8')
+    delim4 = '😀'.encode()
     update_data = delim4.join((b'1', b'22', b'3'))
     out4 = BytesIO()
     items = []
