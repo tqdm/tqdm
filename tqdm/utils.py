@@ -190,8 +190,17 @@ class SimpleTextIOWrapper(ObjectWrapper):
     def write(self, s):
         """
         Encode `s` and pass to the wrapped object's `.write()` method.
+
+        Like `io.TextIOBase.write`, return the number of characters
+        written, not the number of encoded bytes.
         """
-        return self._wrapped.write(s.encode(self.wrapper_getattr('encoding')))
+        encoding = self.wrapper_getattr('encoding')
+        encoded = s.encode(encoding)
+        written = self._wrapped.write(encoded)
+        if written is None or written >= len(encoded):
+            return len(s)
+        # Partial write: count only the whole characters that made it.
+        return len(encoded[:written].decode(encoding, errors='ignore'))
 
     def __eq__(self, other):
         return self._wrapped == getattr(other, '_wrapped', other)
