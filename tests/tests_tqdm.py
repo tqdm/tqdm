@@ -1354,6 +1354,20 @@ def test_postfix(caperr):
     assert out5[1:-1].split(', ')[3:] == ["World"]
 
 
+def test_postfix_bool(caperr):
+    """Test bool values in set_postfix are not formatted as 1/0."""
+    with tqdm(total=1, bar_format='{r_bar}', postfix={'ok': True, 'failed': False}) as t:
+        t.refresh()
+    out = caperr()
+    assert 'ok=True' in out
+    assert 'failed=False' in out
+
+    with tqdm(total=1, bar_format='{r_bar}') as t:
+        t.set_postfix(ok=True, failed=False, count=1234, refresh=False)
+        assert t.postfix == 'count=1234, failed=False, ok=True'
+    caperr()
+
+
 def test_postfix_direct(caperr):
     """Test directly assigning non-str objects to postfix"""
     with tqdm(total=10, miniters=1, mininterval=0,
