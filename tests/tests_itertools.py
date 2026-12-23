@@ -59,9 +59,9 @@ def test_product_per_axis_repeat():
                        position=1, total=4)
     assert list(rows) == list(it.product('ab', repeat=2))
     assert bars == [
-        dict(position=1, total=4),
-        dict(position=2, total=2, leave=False),
-        dict(position=2, total=2, leave=False),
+        {'position': 1, 'total': 4},
+        {'position': 2, 'total': 2, 'leave': False},
+        {'position': 2, 'total': 2, 'leave': False},
     ]
 
 
