@@ -153,7 +153,8 @@ Useful to manage multiple bars at once (eg, from threads).
 \-\-postfix=\f[I]postfix\f[R]
 dict or *, optional.
 Specify additional stats to display at the end of the bar.
-Calls \f[CR]set_postfix(**postfix)\f[R] if possible (dict).
+Use an \f[CR]OrderedDict\f[R] to preserve item order.
+Plain dicts are sorted by key.
 .TP
 \-\-unit\-divisor=\f[I]unit_divisor\f[R]
 float, optional.

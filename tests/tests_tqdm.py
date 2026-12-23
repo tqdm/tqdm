@@ -2,6 +2,7 @@ import csv
 import os
 import re
 import sys
+from collections import OrderedDict
 from importlib import import_module
 from io import BytesIO, IOBase
 
@@ -1301,6 +1302,15 @@ def test_deprecation_exception(tmp_file):
 
     with raises(TqdmDeprecationWarning, match="Test!"):
         raise TqdmDeprecationWarning('Test!', fp_write=None)
+
+
+@mark.parametrize("postfix, expected", [
+    (OrderedDict(z=1, a=2), "z=1, a=2"),
+    ({"z": 1, "a": 2}, "a=2, z=1"),
+])
+def test_initial_postfix_order(postfix, expected, caperr):
+    with tqdm(total=1, postfix=postfix):
+        assert expected in caperr()
 
 
 def test_postfix(caperr):
