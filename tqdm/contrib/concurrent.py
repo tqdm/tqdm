@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from operator import length_hint
 
 from ..auto import tqdm as tqdm_auto
-from ..std import TqdmWarning
+from ..std import TqdmDefaultWriteLock, TqdmWarning
 
 __author__ = {"github.com/": ["casperdcl"]}
 __all__ = ['thread_map', 'process_map', 'interpreter_map']
@@ -69,18 +69,26 @@ class _InterpreterLock:
 
 
 @contextmanager
-def ensure_lock(tqdm_class, lock_name="", lock=None):
+def ensure_lock(tqdm_class, lock_name="", lock=None, mp_context=None):
     """get (create if necessary) and then restore `tqdm_class`'s lock"""
     old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
     if lock is None:
         lock = old_lock or tqdm_class.get_lock()  # maybe create a new lock
+    if mp_context and lock_name == "mp_lock" and isinstance(lock, TqdmDefaultWriteLock):
+        from multiprocessing import get_start_method
+
+        # A fork lock cannot be sent to spawn or forkserver workers.
+        if get_start_method() == "fork" and mp_context.get_start_method() != "fork":
+            lock = mp_context.RLock()
     lock = getattr(lock, lock_name, lock)  # maybe subtype
     tqdm_class.set_lock(lock)
-    yield lock
-    if old_lock is None:
-        del tqdm_class._lock
-    else:
-        tqdm_class.set_lock(old_lock)
+    try:
+        yield lock
+    finally:
+        if old_lock is None:
+            del tqdm_class._lock
+        else:
+            tqdm_class.set_lock(old_lock)
 
 
 def _get_interpreter_init(tqdm_class, lock_queue_id):
@@ -142,7 +150,12 @@ def _executor_map(
         if tqdm_kwargs['total'] > rough_max:
             tqdm_kwargs['miniters'] = rough_max
             dynamic_miniters = True
-    with ensure_lock(tqdm_class, lock_name=lock_name, lock=_lock) as lk:
+    mp_context = pool_kwargs.get('mp_context')
+    if mp_context is None and pool_kwargs.get('max_tasks_per_child') is not None:
+        # ProcessPoolExecutor defaults to spawn when recycling workers.
+        from multiprocessing import get_context
+        mp_context = get_context('spawn')
+    with ensure_lock(tqdm_class, lock_name=lock_name, lock=_lock, mp_context=mp_context) as lk:
         # share lock in case workers are already using `tqdm`
         if _initializer is None:
             _initializer = tqdm_class.set_lock
