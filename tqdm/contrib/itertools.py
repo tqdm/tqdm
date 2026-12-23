@@ -3,6 +3,7 @@ Thin wrappers around `itertools`.
 """
 import itertools
 import math
+import operator
 
 from ..auto import tqdm as tqdm_auto
 
@@ -21,8 +22,38 @@ def chain(*iterables, total=None, tqdm_class=tqdm_auto, **kwargs):
     return tqdm_class(itertools.chain(*iterables), total=total, **kwargs)
 
 
-def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, **kwargs):
-    """Equivalent of `itertools.product`."""
+def _product_bars(pools, tqdm_class, kwargs, total=None, prefix=()):
+    depth = len(prefix)
+    if depth == len(pools):
+        yield prefix
+        return
+    pool = pools[depth]
+    options = kwargs.copy()
+    if depth:
+        options.setdefault('leave', False)
+        if options.get('position') is not None:
+            options['position'] += depth
+    for item in tqdm_class(pool, total=len(pool) if total is None else total, **options):
+        yield from _product_bars(pools, tqdm_class, kwargs, prefix=prefix + (item,))
+
+
+def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, per_axis=False, **kwargs):
+    """Equivalent of `itertools.product`.
+
+    With `per_axis=True`, show a bar per nested loop. Inner bars
+    restart for each prefix and default to `leave=False`. An explicit
+    `total` or starting `position` applies to the outermost bar.
+    """
+    if per_axis:
+        repeat = operator.index(repeat)
+        if repeat < 0:
+            raise ValueError("repeat argument cannot be negative")
+        # Snapshot each input once, including one-shot iterators used by repeat.
+        pools = tuple(map(tuple, iterables)) * repeat if repeat else ()
+        if all(pools):
+            yield from _product_bars(pools, tqdm_class, kwargs, total)
+        return
+
     if total is None:
         try:
             lens = list(map(len, iterables))

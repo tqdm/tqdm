@@ -827,6 +827,17 @@ Nested progress bars
             for k in trange(50, desc='3rd loop', leave=False):
                 sleep(0.01)
 
+To track a Cartesian product with a separate bar for each loop, use
+``per_axis=True``. The inner bar restarts for each dataset. By default
+``product`` shows one bar for the whole product.
+
+.. code:: python
+
+    from tqdm.contrib.itertools import product
+
+    for dataset, seed in product(['small', 'large'], range(100), per_axis=True):
+        pass  # process this dataset and seed
+
 For manual control over positioning (e.g. for multi-processing use),
 you may specify ``position=n`` where ``n=0`` for the outermost bar,
 ``n=1`` for the next, and so on.

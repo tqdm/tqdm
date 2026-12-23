@@ -3,7 +3,7 @@ Tests for `tqdm.contrib.itertools`.
 """
 import itertools as it
 
-from pytest import mark
+from pytest import mark, raises
 
 from tqdm.contrib import itertools as tit
 
@@ -38,6 +38,49 @@ def test_product(caperr):
 
     assert list(tit.product(a, no_len(a), total=81)) == list(it.product(a, no_len(a)))
     assert "81/81" in caperr()
+
+
+def test_product_per_axis(caperr):
+    rows = tit.product('ab', no_len(range(3)), per_axis=True, leave=True, miniters=10)
+    assert list(rows) == list(it.product('ab', range(3)))
+    output = caperr()
+    assert "2/2" in output
+    assert output.count("3/3") == 2
+
+
+def test_product_per_axis_repeat():
+    bars = []
+
+    def record(iterable, **kwargs):
+        bars.append(kwargs)
+        return iterable
+
+    rows = tit.product(no_len('ab'), repeat=2, per_axis=True, tqdm_class=record,
+                       position=1, total=4)
+    assert list(rows) == list(it.product('ab', repeat=2))
+    assert bars == [
+        dict(position=1, total=4),
+        dict(position=2, total=2, leave=False),
+        dict(position=2, total=2, leave=False),
+    ]
+
+
+def test_product_per_axis_empty():
+    assert list(tit.product(per_axis=True)) == [()]
+    assert list(tit.product('ab', [], per_axis=True)) == []
+    source = iter('ab')
+    assert list(tit.product(source, repeat=0, per_axis=True)) == [()]
+    assert list(source) == list('ab')
+    with raises(ValueError):
+        list(tit.product('ab', repeat=-1, per_axis=True))
+    with raises(TypeError):
+        list(tit.product('ab', repeat=1.5, per_axis=True))
+
+
+def test_product_per_axis_close():
+    rows = tit.product(range(2), range(3), per_axis=True)
+    assert next(rows) == (0, 0)
+    rows.close()  # conftest checks for leaked bars
 
 
 def test_permutations(caperr):
