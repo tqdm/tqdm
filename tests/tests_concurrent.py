@@ -63,7 +63,7 @@ def test_process_map_spawn_lock(recycle, monkeypatch):
 
 
 def test_process_map_error_restores_lock(monkeypatch):
-    """The previous lock is restored when a worker raises"""
+    """The previous lock is restored when a worker raises."""
     from tqdm.std import TqdmDefaultWriteLock
 
     original = TqdmDefaultWriteLock()
