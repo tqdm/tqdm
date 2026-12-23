@@ -180,10 +180,9 @@ def main(fp=sys.stderr, argv=None):
             logLevel = argv[log_idx + 1]
         except IndexError:
             raise TqdmKeyError("--log requires a level") from None
-    try:
-        level = getattr(logging, logLevel)
-    except AttributeError:
-        raise TqdmTypeError(f"{logLevel} : log level") from None
+    level = getattr(logging, logLevel, None)
+    if not isinstance(level, int):  # e.g. `logging.info` is a function
+        raise TqdmTypeError(f"{logLevel} : log level")
     logging.basicConfig(level=level,
                         format="%(levelname)s:%(module)s:%(lineno)d:%(message)s")
 

@@ -231,6 +231,9 @@ def test_exceptions(capsysbinary, monkeypatch):
     with raises(TqdmTypeError, match="NOTALEVEL"):
         main(sys.stderr, argv=['--log=NOTALEVEL'])
 
+    with raises(TqdmTypeError, match="info : log level"):
+        main(sys.stderr, argv=['--log', 'info'])
+
     # test SystemExits
     for i in ('-h', '--help', '-v', '--version'):
         with raises(SystemExit):
