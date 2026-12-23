@@ -335,7 +335,7 @@ class tqdm(Comparable):
         Useful to manage multiple bars at once (eg, from threads).
     postfix  : dict or *, optional
         Specify additional stats to display at the end of the bar.
-        Calls `set_postfix(**postfix)` if possible (dict).
+        Use an `OrderedDict` to preserve item order. Plain dicts are sorted by key.
     unit_divisor  : float, optional
         [default: 1000], ignored unless `unit_scale` is True.
     write_bytes  : bool, optional
@@ -1083,7 +1083,10 @@ class tqdm(Comparable):
         self._time = time
         if postfix:
             try:
-                self.set_postfix(refresh=False, **postfix)
+                if isinstance(postfix, OrderedDict):
+                    self.set_postfix(postfix, refresh=False)
+                else:
+                    self.set_postfix(refresh=False, **postfix)
             except TypeError:
                 self.postfix = postfix
 
