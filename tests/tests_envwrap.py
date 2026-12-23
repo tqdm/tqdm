@@ -29,3 +29,11 @@ def test_env_disable(value, expected):
     ('colour', 'red', 'red')])
 def test_env_types(attr, value, expected):
     assert repr(expected) == repr_getattr_tqdm(attr, **{f'TQDM_{attr}': value})
+
+
+@mark.slow
+@mark.parametrize('attr,value,expected', [
+    ('ascii', '1', True), ('leave', 'None', None), ('initial', '0.5', 0.5),
+    ('unit_divisor', '1024.0', 1024.0), ('unit_scale', '1000', 1000.0)])
+def test_env_types_env_params(attr, value, expected):
+    assert repr(expected) == repr_getattr_tqdm(attr, **{f'TQDM_{attr}': value})
