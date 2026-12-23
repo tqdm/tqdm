@@ -6,7 +6,7 @@ from io import StringIO
 from pytest import fixture, mark, raises
 
 from tqdm import tqdm
-from tqdm.contrib.logging import _get_first_found_console_logging_handler
+from tqdm.contrib.logging import _is_console_logging_handler
 from tqdm.contrib.logging import _TqdmLoggingHandler as TqdmLoggingHandler
 from tqdm.contrib.logging import logging_redirect_tqdm, tqdm_logging_redirect
 
@@ -76,25 +76,18 @@ class TestTqdmLoggingHandler:
             logger.info('test')
 
 
-class TestGetFirstFoundConsoleLoggingHandler:
-    def test_should_return_none_for_no_handlers(self):
-        assert _get_first_found_console_logging_handler([]) is None
+class TestIsConsoleLoggingHandler:
+    def test_should_reject_non_stream_handler(self):
+        assert not _is_console_logging_handler(logging.handlers.MemoryHandler(capacity=1))
 
-    def test_should_return_none_without_stream_handler(self):
-        handler = logging.handlers.MemoryHandler(capacity=1)
-        assert _get_first_found_console_logging_handler([handler]) is None
+    def test_should_reject_stream_handler_not_stdout_or_stderr(self):
+        assert not _is_console_logging_handler(logging.StreamHandler(StringIO()))
 
-    def test_should_return_none_for_stream_handler_not_stdout_or_stderr(self):
-        handler = logging.StreamHandler(StringIO())
-        assert _get_first_found_console_logging_handler([handler]) is None
+    def test_should_accept_stdout_stream_handler(self):
+        assert _is_console_logging_handler(logging.StreamHandler(sys.stdout))
 
-    def test_should_return_stream_handler_if_stream_is_stdout(self):
-        handler = logging.StreamHandler(sys.stdout)
-        assert _get_first_found_console_logging_handler([handler]) == handler
-
-    def test_should_return_stream_handler_if_stream_is_stderr(self):
-        handler = logging.StreamHandler(sys.stderr)
-        assert _get_first_found_console_logging_handler([handler]) == handler
+    def test_should_accept_stderr_stream_handler(self):
+        assert _is_console_logging_handler(logging.StreamHandler(sys.stderr))
 
 
 class TestRedirectLoggingToTqdm:
@@ -112,14 +105,35 @@ class TestRedirectLoggingToTqdm:
             logger.info('test')  # must neither raise nor emit
         assert logger.handlers == []
 
+    def test_should_keep_handler_added_without_console_handler(self, logger):
+        handler = logging.StreamHandler(StringIO())
+        with logging_redirect_tqdm(loggers=[logger]):
+            logger.addHandler(handler)
+        assert logger.handlers == [handler]
+
     def test_should_remove_and_restore_console_handlers(self, logger):
         stderr_console_handler = logging.StreamHandler(sys.stderr)
         stdout_console_handler = logging.StreamHandler(sys.stderr)
         logger.handlers = [stderr_console_handler, stdout_console_handler]
         with logging_redirect_tqdm(loggers=[logger]):
-            assert len(logger.handlers) == 1
-            assert isinstance(logger.handlers[0], TqdmLoggingHandler)
+            assert len(logger.handlers) == 2
+            assert all(isinstance(h, TqdmLoggingHandler) for h in logger.handlers)
         assert logger.handlers == [stderr_console_handler, stdout_console_handler]
+
+    def test_should_redirect_each_console_handler(self, logger, capsys):
+        out_handler = logging.StreamHandler(sys.stdout)
+        out_handler.addFilter(lambda record: record.levelno < logging.WARNING)
+        out_handler.setFormatter(logging.Formatter('out: %(message)s'))
+        err_handler = logging.StreamHandler(sys.stderr)
+        err_handler.setLevel(logging.WARNING)
+        err_handler.setFormatter(logging.Formatter('err: %(message)s'))
+        logger.handlers = [out_handler, err_handler]
+        with logging_redirect_tqdm(loggers=[logger]):
+            logger.info('a')
+            logger.error('b')
+        out, err = capsys.readouterr()
+        assert out == 'out: a\n'
+        assert err == 'err: b\n'
 
     def test_should_inherit_console_logger_formatter(self, logger):
         formatter = logging.Formatter('custom: %(message)s')
