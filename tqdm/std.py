@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from numbers import Number
 from time import time
-from typing import Optional
+from typing import Optional, Union
 from warnings import warn
 from weakref import WeakSet
 
@@ -957,6 +957,11 @@ class tqdm(Comparable):
     # override defaults via env vars
     @envwrap("tqdm", is_method=True, types={'total': float, 'ncols': int, 'miniters': float,
                                             'disable': Optional[bool],
+                                            'ascii': Optional[bool],
+                                            'leave': Optional[bool],
+                                            'initial': float,
+                                            'unit_divisor': float,
+                                            'unit_scale': Union[bool, float],
                                             'position': int, 'nrows': int})
     def __init__(self, iterable=None, desc=None, total=None, leave=True, file=None,
                  ncols=None, mininterval=0.1, maxinterval=10.0, miniters=None,
