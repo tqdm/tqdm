@@ -124,12 +124,13 @@ class tqdm_discord(tqdm_auto):  # pylint: disable=inconsistent-mro
         super().__init__(*args, **kwargs)
 
     def display(self, **kwargs):  # pylint: disable=arguments-differ
-        super().display(**kwargs)
+        displayed = super().display(**kwargs)
         fmt = self.format_dict
         if fmt.get('bar_format', None):
             fmt['bar_format'] = fmt['bar_format'].replace(
                 '<bar/>', '{bar:10u}').replace('{bar}', '{bar:10u}')
         self.dio.write(self.format_meter(**fmt))
+        return displayed
 
     def clear(self, *args, **kwargs):
         super().clear(*args, **kwargs)

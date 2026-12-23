@@ -89,7 +89,7 @@ class tqdm_slack(tqdm_auto):  # pylint: disable=inconsistent-mro
         super().__init__(*args, **kwargs)
 
     def display(self, **kwargs):  # pylint: disable=arguments-differ
-        super().display(**kwargs)
+        displayed = super().display(**kwargs)
         fmt = self.format_dict
         if fmt.get('bar_format', None):
             fmt['bar_format'] = fmt['bar_format'].replace(
@@ -101,6 +101,7 @@ class tqdm_slack(tqdm_auto):  # pylint: disable=inconsistent-mro
                             ":large_blue_square:"]
             fmt['ncols'] = 336
         self.sio.write(self.format_meter(**fmt))
+        return displayed
 
     def clear(self, *args, **kwargs):
         super().clear(*args, **kwargs)
