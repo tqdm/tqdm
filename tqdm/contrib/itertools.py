@@ -38,7 +38,8 @@ def _product_bars(pools, tqdm_class, kwargs, total=None, prefix=()):
 
 
 def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, per_axis=False, **kwargs):
-    """Equivalent of `itertools.product`.
+    """
+    Equivalent of `itertools.product`.
 
     With `per_axis=True`, show a bar per nested loop. Inner bars
     restart for each prefix and default to `leave=False`. An explicit
