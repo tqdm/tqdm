@@ -186,6 +186,9 @@ def test_format_meter():
         "            | 231/1000 [06:32<21:44,  1.70s/it]")
     assert format_meter(100000, 1000, 13, unit_scale=True,
                         unit='iB') == "100kiB [00:13, 7.69kiB/s]"
+    for n, expected in [(1, "0.14/1.00"), (7, "1.00/1.00")]:
+        assert format_meter(n, 7, 1, unit_scale=1 / 7,
+                            bar_format="{n:.2f}/{total:.2f}") == expected
     assert format_meter(100, 1000, 12, ncols=0,
                         rate=7.33) == " 10% 100/1000 [00:12<02:02,  7.33it/s]"
     # ncols is small, l_bar is too large

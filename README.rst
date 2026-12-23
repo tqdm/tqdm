@@ -770,6 +770,19 @@ Points to remember when using ``{postfix[...]}`` in the ``bar_format`` string:
   object. To prevent this behaviour, insert an extra item into the dictionary
   where the key is not a string.
 
+To control decimal places with a numeric ``unit_scale``, format the numeric
+fields ``n`` and ``total`` directly. The fields ``n_fmt`` and ``total_fmt`` are
+already strings. With a known total, this example shows ``0.14/1.00`` after
+the first iteration and ``1.00/1.00`` at completion:
+
+.. code:: python
+
+    from tqdm import tqdm
+
+    for i in tqdm(range(7), unit_scale=1/7, mininterval=0,
+                  bar_format="{l_bar}{bar}| {n:.2f}/{total:.2f}"):
+        pass
+
 Additional ``bar_format`` parameters may also be defined by overriding
 ``format_dict``, and the bar itself may be modified using ``ascii``:
 
