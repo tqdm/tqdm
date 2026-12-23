@@ -11,6 +11,13 @@ def dummy_func(x):
     return x + 1
 
 
+def test_map_overflowing_length_hint():
+    ids = range(sys.maxsize + 1)
+    values = [10, 20]
+    assert concurrent._min_map_len([ids, values]) == len(values)
+    assert thread_map(lambda i, x: i + x, ids, values, disable=True) == [10, 21]
+
+
 def test_min_map_len():
     assert concurrent._min_map_len([]) == 0
     assert concurrent._min_map_len([(i for i in range(9))]) == 0

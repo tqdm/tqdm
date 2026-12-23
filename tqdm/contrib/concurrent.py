@@ -100,8 +100,16 @@ def _get_interpreter_init(tqdm_class, lock_queue_id):
 
 
 def _min_map_len(iterables):
-    """min(map(length_hint, iterables), default=0)"""
-    return min((n for it in iterables if (n := length_hint(it, -1)) >= 0), default=0)
+    """Return the smallest usable length hint, or zero if none are available."""
+    hints = []
+    for it in iterables:
+        try:
+            n = length_hint(it, -1)
+        except OverflowError:  # e.g. range(sys.maxsize + 1)
+            continue
+        if n >= 0:
+            hints.append(n)
+    return min(hints, default=0)
 
 
 def _executor_map(
