@@ -1306,7 +1306,7 @@ def test_deprecation_exception(tmp_file):
 
 @mark.parametrize("postfix, expected", [
     (OrderedDict(z=1, a=2), "z=1, a=2"),
-    (dict(z=1, a=2), "a=2, z=1"),
+    ({"z": 1, "a": 2}, "a=2, z=1"),
 ])
 def test_initial_postfix_order(postfix, expected, caperr):
     with tqdm(total=1, postfix=postfix):
