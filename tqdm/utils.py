@@ -350,6 +350,8 @@ def disp_trim(data, length):
     """
     Trim a string which may contain ANSI control characters.
     """
+    if length <= 0:
+        return ""
     if len(data) == disp_len(data):
         return data[:length]
 

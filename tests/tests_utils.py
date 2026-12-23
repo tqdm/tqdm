@@ -4,7 +4,7 @@ from typing import Optional
 
 from pytest import warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import disp_trim, envwrap
 
 
 def test_envwrap_none_default(monkeypatch):
@@ -134,3 +134,11 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+def test_disp_trim_nonpositive_length():
+    """Test disp_trim returns empty string for zero or negative length."""
+    for s in ("hello", "你好", "\x1b[31mhello\x1b[0m"):
+        assert disp_trim(s, 0) == ""
+        assert disp_trim(s, -1) == ""
+        assert disp_trim(s, -5) == ""
