@@ -74,7 +74,7 @@ def ensure_lock(tqdm_class, lock_name="", lock=None, mp_context=None):
     old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
     if lock is None:
         lock = old_lock or tqdm_class.get_lock()  # maybe create a new lock
-    if mp_context is not None and lock_name == "mp_lock" and type(lock) is TqdmDefaultWriteLock:
+    if mp_context and lock_name == "mp_lock" and isinstance(lock, TqdmDefaultWriteLock):
         from multiprocessing import get_start_method
 
         # A fork lock cannot be sent to spawn or forkserver workers.
@@ -82,11 +82,13 @@ def ensure_lock(tqdm_class, lock_name="", lock=None, mp_context=None):
             lock = mp_context.RLock()
     lock = getattr(lock, lock_name, lock)  # maybe subtype
     tqdm_class.set_lock(lock)
-    yield lock
-    if old_lock is None:
-        del tqdm_class._lock
-    else:
-        tqdm_class.set_lock(old_lock)
+    try:
+        yield lock
+    finally:
+        if old_lock is None:
+            del tqdm_class._lock
+        else:
+            tqdm_class.set_lock(old_lock)
 
 
 def _get_interpreter_init(tqdm_class, lock_queue_id):
