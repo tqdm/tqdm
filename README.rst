@@ -1349,8 +1349,16 @@ To redirect both printing and logging, configure logging and enter
 ``logging_redirect_tqdm()`` before replacing ``sys.stdout`` and ``sys.stderr``
 so it can recognise the console handler. See the runnable
 `redirect_print.py <https://github.com/tqdm/tqdm/blob/master/examples/redirect_print.py>`__
-example: it sends printed messages, logs and the bar to the original stderr
-inside the block, then restores the streams and logging handlers.
+example: it sends both print streams and the bar to the original stderr. The
+standard console logger writes there by default; a console handler configured
+for stdout keeps writing to stdout. The original streams and logging handlers
+are restored on exit.
+
+Use this recipe for complete lines printed one at a time. Both print streams
+share a line buffer: if stdout writes a partial line (e.g. ``end=""``), a
+subsequent stderr print can be joined to it. Using two writers over the same
+destination also requires per-wrapper buffering (tracked in
+`#1919 <https://github.com/tqdm/tqdm/pull/1919>`__).
 
 Helper methods are available in ``tqdm.contrib.logging``. For example:
 

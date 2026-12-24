@@ -10,6 +10,11 @@ from tqdm.contrib.logging import logging_redirect_tqdm
 
 @contextmanager
 def std_out_err_redirect_tqdm():
+    """Redirect whole lines; finish each line before switching streams.
+
+    Both print streams share one line buffer. Interleaving partial lines from
+    stdout and stderr can join text from unrelated messages.
+    """
     console = sys.stderr
     output = DummyTqdmFile(console)
     # Let logging find its console handler before replacing the standard streams.
