@@ -25,12 +25,12 @@ class tqdm_asyncio(std_tqdm):
         super().__init__(iterable, *args, **kwargs)
         self.iterable_awaitable = False
         if iterable is not None:
-            if hasattr(iterable, "__anext__"):
-                self.iterable_next = iterable.__anext__
-                self.iterable_awaitable = True
-            elif hasattr(iterable, "__aiter__"):
+            if hasattr(iterable, "__aiter__"):
                 self.iterable_iterator = iterable.__aiter__()
                 self.iterable_next = self.iterable_iterator.__anext__
+                self.iterable_awaitable = True
+            elif hasattr(iterable, "__anext__"):
+                self.iterable_next = iterable.__anext__
                 self.iterable_awaitable = True
             elif hasattr(iterable, "__next__"):
                 self.iterable_next = iterable.__next__
