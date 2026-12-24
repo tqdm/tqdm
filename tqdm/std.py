@@ -865,8 +865,9 @@ class tqdm(Comparable):
                     Transmitted to `df.apply()`.
                 """
 
-                # Precompute total iterations
-                total = tqdm_kwargs.pop("total", getattr(df, 'ngroups', None))
+                # On ungrouped data, df.ngroups can be a column or index label.
+                ngroups = df.ngroups if isinstance(df, GroupBy) else None
+                total = tqdm_kwargs.pop("total", ngroups)
                 if total is None:  # not grouped
                     if df_function == 'applymap':
                         total = df.size
