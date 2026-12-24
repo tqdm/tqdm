@@ -1,50 +1,36 @@
-"""Redirecting writing
-
-If using a library that can print messages to the console, editing the library
-by  replacing `print()` with `tqdm.write()` may not be desirable.
-In that case, redirecting `sys.stdout` to `tqdm.write()` is an option.
-
-To redirect `sys.stdout`, create a file-like class that will write
-any input string to `tqdm.write()`, and supply the arguments
-`file=sys.stdout, dynamic_ncols=True`.
-
-A reusable canonical example is given below:
-"""
-import contextlib
+"""Keep a progress bar readable while a library prints and logs to the console."""
+import logging
 import sys
-from time import sleep
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 
 from tqdm import tqdm
 from tqdm.contrib import DummyTqdmFile
+from tqdm.contrib.logging import logging_redirect_tqdm
 
 
-@contextlib.contextmanager
+@contextmanager
 def std_out_err_redirect_tqdm():
-    orig_out_err = sys.stdout, sys.stderr
-    try:
-        # sys.stdout = sys.stderr = DummyTqdmFile(orig_out_err[0])
-        sys.stdout, sys.stderr = map(DummyTqdmFile, orig_out_err)
-        yield orig_out_err[0]
-    # Relay exceptions
-    except Exception as exc:
-        raise exc
-    # Always restore sys.stdout/err if necessary
-    finally:
-        sys.stdout, sys.stderr = orig_out_err
+    """Redirect whole lines; finish each line before switching streams.
+
+    Both print streams share one line buffer. Interleaving partial lines from
+    stdout and stderr can join text from unrelated messages.
+    """
+    console = sys.stderr
+    output = DummyTqdmFile(console)
+    # Let logging find its console handler before replacing the standard streams.
+    with logging_redirect_tqdm(), redirect_stdout(output), redirect_stderr(output):
+        yield console
 
 
-def some_fun(i):
-    print("Fee, fi, fo,".split()[i])
+def some_fun():
+    print("A message on stdout")
+    print("A message on stderr", file=sys.stderr)
+    logging.info("A message from logging")
 
 
-# Redirect stdout to tqdm.write()
-with std_out_err_redirect_tqdm() as orig_stdout:
-    # tqdm needs the original stdout
-    # and dynamic_ncols=True to autodetect console width
-    for i in tqdm(range(3), file=orig_stdout, dynamic_ncols=True):
-        # order of the following two lines should not matter
-        some_fun(i)
-        sleep(.5)
-
-# After the `with`, printing is restored
-print("Done!")
+if __name__ == '__main__':
+    logging.basicConfig(level=logging.INFO)
+    with std_out_err_redirect_tqdm() as console, tqdm(total=1, file=console) as bar:
+        some_fun()
+        bar.update()
+    print("Done!")  # back on stdout
