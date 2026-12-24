@@ -166,3 +166,21 @@ async def test_async_iterable(caperr):
     assert result == list(range(9))
     err = caperr()
     assert '9it' in err
+
+
+@mark.asyncio
+async def test_async_iterator_initialization():
+    class Cursor:
+        async def __anext__(self):
+            return await self.items.__anext__()
+
+    class LazyCursor(Cursor):
+        def __aiter__(self):
+            self.items = AIterator(range(3))
+            return self
+
+    assert [i async for i in tqdm(LazyCursor())] == [0, 1, 2]
+
+    cursor = Cursor()
+    cursor.items = AIterator(range(3))
+    assert [i async for i in tqdm(cursor)] == [0, 1, 2]
