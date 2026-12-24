@@ -113,7 +113,7 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
 
         # if leave is set but we are self-dispatching, the left window is
         # totally unresponsive unless the user manually dispatches
-        if not self.leave:
+        if not (self.leave or (self.leave is None and self.pos == 0)):
             _close()
         elif not self._tk_dispatching:
             if self._warn_leave:
