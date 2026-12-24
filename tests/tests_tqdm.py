@@ -3,7 +3,7 @@ import os
 import re
 import sys
 from importlib import import_module
-from io import BytesIO, IOBase
+from io import BytesIO, IOBase, StringIO
 
 from pytest import importorskip, mark, raises, warns
 
@@ -1579,3 +1579,21 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+def test_format_meter_non_finite_total():
+    """A non-finite total is no total: it can be neither a percentage nor an ETA."""
+    expected = tqdm.format_meter(1, None, 1.0)
+    for total in (float('nan'), float('inf')):
+        assert tqdm.format_meter(1, total, 1.0) == expected
+
+
+def test_non_finite_total_bar_does_not_raise():
+    """A bar with a NaN total used to raise on display and again in __del__."""
+    for total in (float('nan'), float('inf')):
+        buf = StringIO()
+        bar = tqdm(total=total, file=buf)
+        bar.update(1)
+        bar.refresh()
+        bar.close()
+        assert 'it/s' in buf.getvalue()
