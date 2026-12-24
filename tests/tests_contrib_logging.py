@@ -114,12 +114,30 @@ class TestRedirectLoggingToTqdm:
 
     def test_should_remove_and_restore_console_handlers(self, logger):
         stderr_console_handler = logging.StreamHandler(sys.stderr)
-        stdout_console_handler = logging.StreamHandler(sys.stderr)
+        stdout_console_handler = logging.StreamHandler(sys.stdout)
         logger.handlers = [stderr_console_handler, stdout_console_handler]
         with logging_redirect_tqdm(loggers=[logger]):
-            assert len(logger.handlers) == 1
-            assert isinstance(logger.handlers[0], TqdmLoggingHandler)
+            assert len(logger.handlers) == 2
+            assert all(
+                isinstance(handler, TqdmLoggingHandler)
+                for handler in logger.handlers)
+            assert [handler.stream for handler in logger.handlers] == [
+                sys.stderr, sys.stdout]
         assert logger.handlers == [stderr_console_handler, stdout_console_handler]
+
+    def test_should_redirect_each_console_handler(self, logger, messages):
+        out_handler = logging.StreamHandler(sys.stdout)
+        out_handler.addFilter(lambda record: record.levelno < logging.WARNING)
+        out_handler.setFormatter(logging.Formatter('OUT %(message)s'))
+        err_handler = logging.StreamHandler(sys.stderr)
+        err_handler.setLevel(logging.WARNING)
+        err_handler.setFormatter(logging.Formatter('ERR %(message)s'))
+        logger.setLevel(logging.INFO)
+        logger.handlers = [out_handler, err_handler]
+        with logging_redirect_tqdm(loggers=[logger], tqdm_class=CustomTqdm):
+            logger.info('info')
+            logger.error('error')
+        assert messages == ['OUT info', 'ERR error']
 
     def test_should_inherit_console_logger_formatter(self, logger):
         formatter = logging.Formatter('custom: %(message)s')
