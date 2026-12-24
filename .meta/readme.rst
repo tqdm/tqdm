@@ -1128,8 +1128,12 @@ Redirecting ``logging``
 Similar to ``sys.stdout``/``sys.stderr`` as detailed above, console ``logging``
 may also be redirected to ``tqdm.write()``.
 
-Warning: if also redirecting ``sys.stdout``/``sys.stderr``, make sure to
-redirect ``logging`` first if needed.
+To redirect both printing and logging, configure logging and enter
+``logging_redirect_tqdm()`` before replacing ``sys.stdout`` and ``sys.stderr``
+so it can recognise the console handler. See the runnable
+`redirect_print.py <https://github.com/tqdm/tqdm/blob/master/examples/redirect_print.py>`__
+example: it sends printed messages, logs and the bar to the original stderr
+inside the block, then restores the streams and logging handlers.
 
 Helper methods are available in ``tqdm.contrib.logging``. For example:
 
