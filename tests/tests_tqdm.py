@@ -3,7 +3,7 @@ import os
 import re
 import sys
 from importlib import import_module
-from io import BytesIO, IOBase
+from io import BytesIO, IOBase, StringIO
 
 from pytest import importorskip, mark, raises, warns
 
@@ -1463,6 +1463,21 @@ def test_float_totals():
             for i in t:
                 if i < 9:
                     assert not record
+
+
+@mark.parametrize("size", [(0, 0), (0, 25), (81, 0)])
+def test_screen_shape_unknown(monkeypatch, size):
+    """Terminals may report 0 for unknown dimensions."""
+    class Terminal(StringIO):
+        def fileno(self):
+            return 2
+
+    monkeypatch.setattr(os, 'get_terminal_size', lambda _: os.terminal_size(size))
+    with Terminal() as file:
+        with tqdm(total=3, file=file, dynamic_ncols=True) as t:
+            assert (t.ncols, t.nrows) == tuple(i - 1 if i else None for i in size)
+            t.update(3)
+        assert "100%|" in file.getvalue()
 
 
 def test_screen_shape(caperr):
