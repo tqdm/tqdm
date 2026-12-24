@@ -18,6 +18,21 @@ def test_pandas_setup(caperr):
     assert '100/123' in caperr()
 
 
+def test_pandas_ngroups_column(caperr):
+    tqdm.pandas(ascii=True)
+    df = pd.DataFrame({'ngroups': [9, 2, 3], 'n': [3, 1, 5]})
+    result = df.progress_apply(lambda row: row.sum(), axis=1)
+    assert result.equals(df.sum(axis=1))
+    assert '3/3' in caperr()
+
+
+def test_pandas_ngroups_index(caperr):
+    tqdm.pandas(ascii=True)
+    series = pd.Series([9, 2, 3], index=['ngroups', 'b', 'c'])
+    assert series.progress_apply(lambda x: x + 1).equals(series + 1)
+    assert '3/3' in caperr()
+
+
 def test_pandas_rolling_expanding(caperr):
     """Test pandas.{Series,DataFrame}.{rolling,expanding}"""
     tqdm.pandas(leave=True, ascii=True)
