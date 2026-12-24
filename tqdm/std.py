@@ -11,6 +11,7 @@ import sys
 from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from math import isfinite
 from numbers import Number
 from time import time
 from typing import Optional
@@ -529,6 +530,11 @@ class tqdm(Comparable):
         -------
         out  : Formatted meter and stats, ready to display.
         """
+
+        # a non-finite total is no total: it can be neither a percentage nor
+        # an ETA, and it used to reach format_interval() as nan (#2024)
+        if isinstance(total, float) and not isfinite(total):
+            total = None
 
         # sanity check: total
         if total and (n >= (total + 0.5) or total == float("inf")):
