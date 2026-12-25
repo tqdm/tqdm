@@ -1106,6 +1106,21 @@ def test_set_description(caperr):
         t.set_description("\xe1\xe9\xed\xf3\xfa")
 
 
+def test_non_string_desc(caperr):
+    """A description that is not a string is formatted, not crashed on."""
+    with tqdm(total=10, desc=123) as t:
+        assert t.desc == '123'
+        t.update(1)
+    assert "123: " in caperr()
+
+    with tqdm(total=10) as t:
+        t.set_description(123)
+        assert t.desc == '123: '
+        t.set_description_str(123)
+        assert t.desc == '123'
+    assert "123" in caperr()
+
+
 @mark.parametrize("consume", [lambda t: t.update(1), list], ids=["update", "iter"])
 def test_deprecated_gui(caperr, consume):
     """Test `gui=True` requires overriding `__iter__()` and `update()`"""
