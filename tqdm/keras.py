@@ -104,11 +104,11 @@ class TqdmCallback(keras.callbacks.Callback):
         container = getattr(self.epoch_bar, 'container', None)
         if container is None:
             return
-        from .notebook import display
-        display(container)
+        from .notebook import _display
+        _display(container)
         batch_bar = getattr(self, 'batch_bar', None)
         if batch_bar is not None:
-            display(batch_bar.container)
+            _display(batch_bar.container)
 
     @staticmethod
     def _implements_train_batch_hooks():

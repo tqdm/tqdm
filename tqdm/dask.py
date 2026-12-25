@@ -40,5 +40,5 @@ class TqdmCallback(Callback):
         container = getattr(self.bar, 'container', None)
         if container is None:
             return
-        from .notebook import display
-        display(container)
+        from .notebook import _display
+        _display(container)
