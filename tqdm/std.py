@@ -1053,7 +1053,7 @@ class tqdm(Comparable):
 
         # Store the arguments
         self.iterable = iterable
-        self.desc = desc or ''
+        self.desc = desc = str(desc) if desc else ''
         self.total = total
         self.leave = leave
         self.fp = file
@@ -1397,13 +1397,13 @@ class tqdm(Comparable):
         refresh  : bool, optional
             Forces refresh [default: True].
         """
-        self.desc = desc + ': ' if desc else ''
+        self.desc = f'{desc}: ' if desc else ''
         if refresh:
             self.refresh()
 
     def set_description_str(self, desc=None, refresh=True):
         """Set/modify description without ': ' appended."""
-        self.desc = desc or ''
+        self.desc = str(desc) if desc else ''
         if refresh:
             self.refresh()
 
