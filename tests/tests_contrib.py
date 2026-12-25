@@ -1,4 +1,4 @@
-from pytest import importorskip, mark
+from pytest import importorskip, mark, raises
 
 from tqdm import tqdm
 from tqdm.contrib import tenumerate, tmap, tzip
@@ -31,6 +31,17 @@ def test_zip(tqdm_kwargs):
     gen = tzip(a, b, **tqdm_kwargs)
     assert gen != list(zip(a, b))
     assert list(gen) == list(zip(a, b))
+
+
+@mark.parametrize("disable", [False, True])
+def test_zip_strict(disable):
+    assert list(tzip([1], [2], strict=True, disable=disable)) == [(1, 2)]
+    assert list(tzip([1], [2, 3], disable=disable)) == [(1, 2)]
+    for a, b in [([1], [2, 3]), ([1, 2], [3])]:
+        pairs = tzip(a, b, strict=True, disable=disable)
+        assert next(pairs) == (a[0], b[0])
+        with raises(ValueError):
+            next(pairs)
 
 
 @mark.parametrize("tqdm_kwargs", [{}, {"tqdm_class": tqdm}])
