@@ -1,3 +1,5 @@
+from unittest.mock import Mock, call
+
 from pytest import importorskip, mark
 
 pytestmark = mark.slow
@@ -89,3 +91,43 @@ def test_keras(caperr):
     assert "training: " in res
     assert f"{initial_epoch - 1}/{initial_epoch - 1}" not in res
     assert f"{epochs}/{epochs}" in res
+
+
+@mark.filterwarnings("ignore:.*:DeprecationWarning")
+@mark.parametrize("verbose", [0, 1])
+def test_keras_display(monkeypatch, tmp_file, verbose):
+    """Test tqdm.keras.TqdmCallback.display() in notebook and console modes"""
+    TqdmCallback = importorskip('tqdm.keras').TqdmCallback
+    importorskip('ipywidgets')
+    importorskip('IPython.display')
+    notebook = importorskip('tqdm.notebook')
+    std = importorskip('tqdm.std')
+
+    display_mock = Mock()
+    monkeypatch.setattr(notebook, '_display', display_mock)
+
+    cb_console = TqdmCallback(epochs=2, verbose=verbose, tqdm_class=std.tqdm, file=tmp_file)
+    try:
+        cb_console.display()
+    finally:
+        cb_console.on_train_end()
+    display_mock.assert_not_called()
+
+    cb_disabled = TqdmCallback(
+        epochs=2, verbose=verbose, tqdm_class=notebook.tqdm, disable=True)
+    try:
+        cb_disabled.display()
+    finally:
+        cb_disabled.on_train_end()
+    display_mock.assert_not_called()
+
+    cb_nb = TqdmCallback(
+        epochs=2, verbose=verbose, tqdm_class=notebook.tqdm, display=False)
+    try:
+        cb_nb.display()
+        expected = [call(cb_nb.epoch_bar.container)]
+        if verbose == 1:
+            expected.append(call(cb_nb.batch_bar.container))
+        assert display_mock.call_args_list == expected
+    finally:
+        cb_nb.on_train_end()
