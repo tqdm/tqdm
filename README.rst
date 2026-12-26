@@ -311,6 +311,8 @@ of a neat one-line progress bar.
     ``from tqdm.contrib.lines import tqdm, trange``. Each progress update
     gets its own line, so regular ``print`` calls can share the stream.
     Use ``mininterval`` or ``miniters`` to limit the number of lines.
+    Consecutive identical updates are printed only once. Since printed
+    lines cannot be erased, ``leave=False`` skips the final refresh.
 
 - Nested progress bars:
 

@@ -5,12 +5,7 @@ __all__ = ['tqdm', 'trange']
 
 
 class tqdm(std_tqdm):
-    """Write progress on separate lines instead of redrawing a terminal.
-
-    Use `mininterval` or `miniters` to control the output frequency.
-    Printed lines cannot be erased; `leave=False` skips the final refresh.
-    Consecutive identical progress lines are written only once.
-    """
+    """Write progress on separate lines instead of redrawing a terminal."""
 
     def __init__(self, *args, **kwargs):
         """Initialize the standard progress counter without a live display."""
