@@ -574,7 +574,7 @@ class tqdm(Comparable):
         remaining = (total - n) / rate if rate and total else 0
         remaining_str = tqdm.format_interval(remaining) if rate else '?'
         try:
-            eta_dt = (datetime.now() + timedelta(seconds=remaining)
+            eta_dt = (datetime.now() + timedelta(seconds=float(remaining))
                       if rate and total else datetime.fromtimestamp(0, timezone.utc))
         except OverflowError:
             eta_dt = datetime.max

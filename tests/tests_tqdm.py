@@ -910,6 +910,18 @@ def test_eta(caperr):
     assert f"\r100%|{dt.now():%Y-%m-%d}\n" in err
 
 
+def test_eta_numpy_float():
+    from datetime import datetime
+    from unittest.mock import patch
+
+    np = importorskip('numpy')
+    with patch('tqdm.std.datetime') as clock:
+        clock.now.return_value = datetime(2026, 1, 1, 12, 0, 0)
+        meter = tqdm.format_meter(np.float32(1), np.float32(16), elapsed=1, rate=np.float32(2),
+                                  bar_format='{remaining} {eta:%H:%M:%S.%f}')
+    assert meter == '00:07 12:00:07.500000'
+
+
 def test_unpause(caperr):
     timer = DiscreteTimer()
     t = trange(10, leave=True, mininterval=0)
