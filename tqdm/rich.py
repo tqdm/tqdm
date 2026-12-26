@@ -112,7 +112,7 @@ class tqdm_rich(std_tqdm):  # pragma: no cover
         options.setdefault('transient', not self.leave)
         self._prog = Progress(*progress, **options)
         self._prog.__enter__()
-        self._task_id = self._prog.add_task(self.desc or "", **d)
+        self._task_id = self._prog.add_task(self.desc or "", completed=self.n, **d)
 
     def close(self):
         if self.disable:
