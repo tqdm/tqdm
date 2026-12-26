@@ -31,6 +31,10 @@ def test_product(caperr):
     assert list(tit.product(a, a)) == list(it.product(a, a))
     assert "81/81" in caperr()
 
+    grid = range(2), range(3)
+    assert list(tit.product(*grid, repeat=2)) == list(it.product(*grid, repeat=2))
+    assert "36/36" in caperr()
+
     assert list(tit.product(a, no_len(a))) == list(it.product(a, no_len(a)))
     res = caperr()
     assert "81it" in res
