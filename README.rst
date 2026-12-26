@@ -307,6 +307,12 @@ of a neat one-line progress bar.
     (`cloudwatch <https://github.com/tqdm/tqdm/issues/966>`__,
     `K8s <https://github.com/tqdm/tqdm/issues/1319>`__) may benefit from
     ``export TQDM_POSITION=-1``.
+  * For log files or consoles without cursor controls, use
+    ``from tqdm.contrib.lines import tqdm, trange``. Each progress update
+    gets its own line, so regular ``print`` calls can share the stream.
+    Use ``mininterval`` or ``miniters`` to limit the number of lines.
+    Consecutive identical updates are printed only once. Since printed
+    lines cannot be erased, ``leave=False`` skips the final refresh.
 
 - Nested progress bars:
 
@@ -707,6 +713,7 @@ Submodules
 The ``tqdm.contrib`` package also contains experimental modules:
 
 - `tqdm.contrib.itertools <https://tqdm.github.io/docs/contrib.itertools/>`_: Thin wrappers around ``itertools``
+- ``tqdm.contrib.lines``: Write each progress update on a separate line
 - `tqdm.contrib.concurrent <https://tqdm.github.io/docs/contrib.concurrent/>`_: Thin wrappers around ``concurrent.futures``
 - `tqdm.contrib.slack <https://tqdm.github.io/docs/contrib.slack/>`_: Posts to `Slack <https://slack.com>`__ bots
 - `tqdm.contrib.discord <https://tqdm.github.io/docs/contrib.discord/>`_: Posts to `Discord <https://discord.com>`__ bots
