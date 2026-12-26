@@ -16,7 +16,7 @@ def chain(*iterables, total=None, tqdm_class=tqdm_auto, **kwargs):
     if total is None:
         try:
             total = sum(map(len, iterables))
-        except (TypeError, AttributeError):
+        except (TypeError, AttributeError, OverflowError):
             pass
     return tqdm_class(itertools.chain(*iterables), total=total, **kwargs)
 
@@ -85,7 +85,7 @@ def batched(iterable, n, total=None, tqdm_class=tqdm_auto, **kwargs):
     if total is None:
         try:
             total = len(iterable)
-        except (TypeError, AttributeError):
+        except (TypeError, AttributeError, OverflowError):
             pass
     return tqdm_class(itertools.batched(iterable, n), unit_scale=n,
                       total=(total+n-1) // n if total is not None else None,
