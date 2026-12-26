@@ -2,6 +2,7 @@
 Tests for `tqdm.contrib.itertools`.
 """
 import itertools as it
+import sys
 
 from pytest import mark
 
@@ -24,6 +25,12 @@ def test_chain(caperr):
 
     assert list(tit.chain(a, no_len(a), total=18)) == list(it.chain(a, no_len(a)))
     assert "18/18" in caperr()
+
+
+def test_chain_overflowing_length():
+    bar = tit.chain([42], range(sys.maxsize + 1), disable=True)
+    assert bar.total is None
+    assert list(it.islice(bar, 3)) == [42, 0, 1]
 
 
 def test_product(caperr):
@@ -94,6 +101,13 @@ def test_combinations_with_replacement(caperr):
     assert list(tit.combinations_with_replacement(a, 6)) == list(
         it.combinations_with_replacement(a, 6))
     assert "210/210" in caperr()
+
+
+@mark.skipif(not hasattr(it, 'batched'), reason="NotFound: itertools.batched")
+def test_batched_overflowing_length():
+    bar = tit.batched(range(sys.maxsize + 1), 2, disable=True)
+    assert bar.total is None
+    assert next(iter(bar)) == (0, 1)
 
 
 @mark.skipif(not hasattr(it, 'batched'), reason="NotFound: itertools.batched")
