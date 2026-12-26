@@ -812,6 +812,16 @@ Note that ``{bar}`` also supports a format specifier ``[width][type]``.
 This means a fixed bar with right-justified text may be created by using:
 ``bar_format="{l_bar}{bar:10}|{bar:-10b}right-justified"``
 
+By default, ``{rate_fmt}`` switches from iterations per second (``it/s``)
+to seconds per iteration (``s/it``) below one iteration per second.
+To keep the same units as the speed changes, use ``{rate_noinv_fmt}``
+for ``it/s`` or ``{rate_inv_fmt}`` for ``s/it``. For example, to show
+``0.50it/s`` instead of ``2.00s/it``:
+
+.. code:: python
+
+    tqdm(iterable, bar_format="{l_bar}{bar}| {rate_noinv_fmt}")
+
 Nested progress bars
 ~~~~~~~~~~~~~~~~~~~~
 
