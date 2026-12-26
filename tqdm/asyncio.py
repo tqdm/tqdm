@@ -65,6 +65,8 @@ class tqdm_asyncio(std_tqdm):
         Wrapper for `asyncio.as_completed`.
         """
         if total is None:
+            # asyncio.as_completed yields each distinct awaitable only once.
+            fs = set(fs)
             total = len(fs)
         if loop is not None:
             warn("asyncio `loop=...` unsupported in python>=3.10",
