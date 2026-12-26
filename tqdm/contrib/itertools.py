@@ -22,7 +22,29 @@ def chain(*iterables, total=None, tqdm_class=tqdm_auto, **kwargs):
 
 
 def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, **kwargs):
-    """Equivalent of `itertools.product`."""
+    """
+    Equivalent of `itertools.product` with a progress bar over tuples.
+
+    When all inputs have a length, the total is the product of their
+    lengths raised to the power of `repeat`. For example, choosing two
+    tiles from a grid of 2 rows and 3 columns gives 36 ordered pairs:
+
+    >>> from tqdm.contrib.itertools import product
+    >>> pairs = product(range(2), range(3), repeat=2)
+    >>> sum(1 for row1, col1, row2, col2 in pairs)
+    36
+
+    If an input has no length, pass the number of output tuples as
+    `total` to show a percentage and ETA. Avoid counting a generator
+    first, as that would exhaust it.
+
+    >>> rows = (str(i) for i in range(2))
+    >>> list(product(rows, 'ab', total=4))
+    [('0', 'a'), ('0', 'b'), ('1', 'a'), ('1', 'b')]
+
+    Like `itertools.product`, this stores the input pools in memory
+    before yielding the first tuple. Use finite inputs only.
+    """
     if total is None:
         try:
             lens = list(map(len, iterables))
