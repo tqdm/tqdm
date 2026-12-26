@@ -106,6 +106,14 @@ async def test_as_completed(caperr, tol):
                 raise
 
 
+@mark.asyncio
+@mark.parametrize("total, expected", [(None, "1/1"), (3, "1/3")])
+async def test_as_completed_repeated_task(caperr, total, expected):
+    task = asyncio.create_task(asyncio.sleep(0, result=42))
+    assert [await f for f in as_completed([task, task], total=total)] == [42]
+    assert expected in caperr()
+
+
 async def double(i):
     return i * 2
 
