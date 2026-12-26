@@ -4,7 +4,13 @@ from typing import Optional
 
 from pytest import warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import disp_len, disp_trim, envwrap
+
+
+def test_colon_separated_sgr_width():
+    label = '\x1b[38:2::255:0:0mred\x1b[0m'
+    assert disp_len(label) == 3
+    assert disp_trim(label, 3) == label
 
 
 def test_envwrap_none_default(monkeypatch):
