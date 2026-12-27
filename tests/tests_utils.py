@@ -1,10 +1,30 @@
 from ast import literal_eval
 from collections import defaultdict
-from typing import Union  # py<3.10
+from typing import Optional
 
 from pytest import warns
 
 from tqdm.utils import envwrap
+
+
+def test_envwrap_none_default(monkeypatch):
+    monkeypatch.setenv('FUNC_total', 'null')
+
+    @envwrap("func", types={'total': float})
+    def func(total=None):
+        return total
+
+    assert None is func()
+
+
+def test_envwrap_null(monkeypatch):
+    monkeypatch.setenv('FUNC_leave', 'null')
+
+    @envwrap("func", types={'leave': Optional[bool]})
+    def func(leave=True):
+        return leave
+
+    assert None is func()
 
 
 def test_envwrap_deprecated(monkeypatch):
@@ -34,6 +54,34 @@ def test_envwrap(monkeypatch):
     assert (99, 2, 1337) == func(a=99)
 
 
+def test_envwrap_positional_override(monkeypatch):
+    monkeypatch.setenv('FUNC_VALUE', '2')
+    monkeypatch.setenv('FUNC_LIMIT', '4')
+
+    @envwrap('func')
+    def func(prefix, /, value=1, *, limit=3):
+        return prefix, value, limit
+
+    assert func('prefix') == ('prefix', 2, 4)
+    assert func('prefix', value=5) == ('prefix', 5, 4)
+    assert func('prefix', 5) == ('prefix', 5, 4)
+    assert func('prefix', 5, limit=6) == ('prefix', 5, 6)
+
+
+def test_envwrap_method_positional_override(monkeypatch):
+    monkeypatch.setenv('FUNC_VALUE', '2')
+
+    class Example:
+        @envwrap('func', is_method=True)
+        def method(self, value=1):
+            return value
+
+    example = Example()
+    assert example.method() == 2
+    assert example.method(3) == 3
+    assert Example.method(example, 3) == 3
+
+
 def test_envwrap_types(monkeypatch):
     monkeypatch.setenv('FUNC_notype', "3.14159")
 
@@ -50,7 +98,18 @@ def test_envwrap_types(monkeypatch):
     def nofallback(number=None, string=None):
         return number, string
 
-    assert 1, "1" == nofallback()
+    assert (1, "1") == nofallback()
+
+
+def test_envwrap_required_parameters(monkeypatch):
+    monkeypatch.setenv('FUNC_NUMBER', "3")
+    monkeypatch.setenv('FUNC_LABEL', "batch")
+
+    @envwrap("func", types={'number': int})
+    def func(number, label):
+        return number, label
+
+    assert func() == (3, "batch")  # pylint: disable=no-value-for-parameter
 
 
 def test_envwrap_annotations(monkeypatch):
@@ -58,7 +117,20 @@ def test_envwrap_annotations(monkeypatch):
     monkeypatch.setenv('FUNC_string', "1.1")
 
     @envwrap("func")
-    def annotated(number: Union[int, float] = None, string: int = None):
+    def annotated(number: int | float = None, string: int = None):
         return number, string
 
-    assert 1.1, "1.1" == annotated()
+    assert (1.1, "1.1") == annotated()
+
+
+def test_envwrap_bool(monkeypatch):
+    monkeypatch.setenv('FUNC_default_true', "False")
+    monkeypatch.setenv('FUNC_default_false', "1")
+    monkeypatch.setenv('FUNC_annotated', "0")
+    monkeypatch.setenv('FUNC_fallback', "yes")
+
+    @envwrap("func", types={'fallback': bool})
+    def func(default_true=True, default_false=False, annotated: bool = None, fallback=None):
+        return default_true, default_false, annotated, fallback
+
+    assert (False, True, False, True) == func()

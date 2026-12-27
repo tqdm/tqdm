@@ -1318,7 +1318,7 @@ def test_refresh(caperr):
 
 def test_disabled_repr(capsys):
     with tqdm(total=10, disable=True) as t:
-        _ = str(t)
+        assert str(t)
         t.update()
         print(t)
     out, err = capsys.readouterr()
@@ -1699,3 +1699,71 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+def test_external_write_stdout_none(monkeypatch):
+    """Applications with no stdout may still enter the write context."""
+    monkeypatch.setattr(sys, 'stdout', None)
+    with tqdm.external_write_mode():
+        assert sys.stdout is None
+
+
+def test_clear_nolock_and_dynamic_columns(tmp_file):
+    """Explicit clears and real terminal sizing preserve refresh/close output."""
+    with tqdm(total=2, file=tmp_file, dynamic_ncols=True, leave=False,
+              bar_format='{n}/{total}') as t:
+        assert str(t) == '0/2'
+        t.clear(nolock=True)
+        assert tmp_file.getvalue().endswith('\r   \r')
+        t.refresh()
+        assert tmp_file.getvalue().endswith('\r0/2')
+    assert tmp_file.getvalue().endswith('\r0/2\r   \r')
+
+
+def test_close_closed_stream():
+    """Closing an already rendered bar tolerates a subsequently closed stream."""
+    from io import StringIO
+
+    stream = StringIO()
+    t = tqdm(total=2, file=stream)
+    stream.close()
+    t.close()
+    t.close()
+    assert t.disable
+
+
+def test_bar_type_only_formatspec():
+    assert format(Bar(1, default_len=3), 'a') == '###'
+
+
+def test_deprecated_thread_lock():
+    from tqdm.std import TqdmDefaultWriteLock
+
+    with warns(TqdmDeprecationWarning, match='create_th_lock not needed'):
+        TqdmDefaultWriteLock.create_th_lock()
+
+
+@mark.parametrize('work_error', [False, True])
+def test_context_write_attribute_error(work_error):
+    """A stream failure on exit must not replace an existing application error."""
+    from io import StringIO
+
+    class FailingStream(StringIO):
+        fail = False
+
+        def write(self, text):
+            if self.fail:
+                raise AttributeError('stream disconnected')
+            return super().write(text)
+
+    with FailingStream() as stream:
+        if work_error:
+            with raises(ValueError, match='work failed'):
+                with warns(TqdmWarning, match='AttributeError ignored'):
+                    with tqdm(total=2, file=stream):
+                        stream.fail = True
+                        raise ValueError('work failed')
+        else:
+            with raises(AttributeError, match='stream disconnected'):
+                with tqdm(total=2, file=stream):
+                    stream.fail = True

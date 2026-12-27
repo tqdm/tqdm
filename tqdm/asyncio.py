@@ -8,8 +8,9 @@ Usage:
 ...     ...
 """
 import asyncio
-from sys import version_info
+from warnings import warn
 
+from .std import TqdmDeprecationWarning
 from .std import tqdm as std_tqdm
 
 __author__ = {"github.com/": ["casperdcl"]}
@@ -65,10 +66,10 @@ class tqdm_asyncio(std_tqdm):
         """
         if total is None:
             total = len(fs)
-        kwargs = {}
-        if version_info[:2] < (3, 10):
-            kwargs['loop'] = loop
-        yield from cls(asyncio.as_completed(fs, timeout=timeout, **kwargs),
+        if loop is not None:
+            warn("asyncio `loop=...` unsupported in python>=3.10",
+                 TqdmDeprecationWarning, stacklevel=2)
+        yield from cls(asyncio.as_completed(fs, timeout=timeout),
                        total=total, **tqdm_kwargs)
 
     @classmethod

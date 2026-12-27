@@ -1,12 +1,14 @@
 import sys
 from contextlib import contextmanager
 from functools import wraps
+from io import BytesIO, StringIO
 # relative/cpu timer for reliable timings under sudden load
 from time import process_time, sleep, time
 
 from pytest import importorskip, mark, skip
 
 from tqdm import tqdm, trange
+from tqdm.cli import main
 
 pytestmark = mark.slow
 
@@ -140,6 +142,20 @@ def assert_performance(thresh, name_left, time_left, name_right, time_right):
         raise ValueError(
             f'{name_left}: {time_left:f}, {name_right}: {time_right:f}'
             f', ratio {time_left / time_right:f} > {thresh:f}')
+
+
+@retry_on_except()
+def test_cli_bytes_buf_size(monkeypatch):
+    data = b'x' * (8 << 20)
+
+    def run(args):
+        monkeypatch.setattr(sys, 'stdin', BytesIO(data))
+        with relative_timer() as time_cli:
+            main(StringIO(), ['--bytes=True', '--null'] + args)
+        return time_cli()
+
+    # default must be faster than small buffer
+    assert_performance(0.5, 'default', run([]), 'buf_size=256', run(['--buf_size=256']))
 
 
 @retry_on_except()

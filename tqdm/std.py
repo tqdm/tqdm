@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from numbers import Number
 from time import time
+from typing import Optional
 from warnings import warn
 from weakref import WeakSet
 
@@ -771,7 +772,7 @@ class tqdm(Comparable):
         return cls._lock
 
     @classmethod
-    def pandas(cls, **tqdm_kwargs):
+    def pandas(cls, *, deprecated_t=None, **tqdm_kwargs):
         """
         Registers the current `tqdm` class with
             pandas.core.
@@ -849,8 +850,7 @@ class tqdm(Comparable):
             except ImportError:  # pandas>=0.25.0
                 PanelGroupBy = None
 
-        tqdm_kwargs = tqdm_kwargs.copy()
-        deprecated_t = [tqdm_kwargs.pop('deprecated_t', None)]
+        deprecated_t = [deprecated_t]
 
         def inner_generator(df_function='apply'):
             def inner(df, func, *args, **kwargs):
@@ -956,6 +956,7 @@ class tqdm(Comparable):
 
     # override defaults via env vars
     @envwrap("tqdm", is_method=True, types={'total': float, 'ncols': int, 'miniters': float,
+                                            'disable': Optional[bool],
                                             'position': int, 'nrows': int})
     def __init__(self, iterable=None, desc=None, total=None, leave=True, file=None,
                  ncols=None, mininterval=0.1, maxinterval=10.0, miniters=None,
@@ -976,8 +977,8 @@ class tqdm(Comparable):
 
         file = DisableOnWriteError(file, tqdm_instance=self)
 
-        if disable is None and hasattr(file, "isatty") and not file.isatty():
-            disable = True
+        if disable is None and hasattr(file, 'isatty'):
+            disable = not file.isatty()
 
         if total is None and iterable is not None:
             try:

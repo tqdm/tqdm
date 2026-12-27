@@ -3,9 +3,10 @@ from functools import partial
 from sys import platform
 from time import time
 
-from pytest import mark
+from pytest import mark, warns
 
 from tqdm.asyncio import tarange, tqdm_asyncio
+from tqdm.std import TqdmDeprecationWarning
 
 tqdm = partial(tqdm_asyncio, miniters=0, mininterval=0)
 trange = partial(tarange, miniters=0, mininterval=0)
@@ -166,3 +167,14 @@ async def test_async_iterable(caperr):
     assert result == list(range(9))
     err = caperr()
     assert '9it' in err
+
+
+@mark.asyncio
+@mark.parametrize('total', [None, 3])
+async def test_as_completed_deprecated_loop(caperr, total):
+    """The legacy loop keyword warns while still consuming every awaitable."""
+    with warns(TqdmDeprecationWarning, match='loop=.*unsupported'):
+        result = [await future for future in as_completed(
+            [double(i) for i in range(3)], loop=asyncio.get_running_loop(), total=total)]
+    assert sorted(result) == [0, 2, 4]
+    assert '3/3' in caperr()

@@ -66,7 +66,7 @@ def tenumerate(iterable, start=0, total=None, tqdm_class=tqdm_auto, **tqdm_kwarg
     return enumerate(tqdm_class(iterable, total=total, **tqdm_kwargs), start)
 
 
-def tzip(iter1, *iter2plus, **tqdm_kwargs):
+def tzip(iter1, *iter2plus, tqdm_class=tqdm_auto, **tqdm_kwargs):
     """
     Equivalent of builtin `zip`.
 
@@ -74,9 +74,7 @@ def tzip(iter1, *iter2plus, **tqdm_kwargs):
     ----------
     tqdm_class  : [default: tqdm.auto.tqdm].
     """
-    kwargs = tqdm_kwargs.copy()
-    tqdm_class = kwargs.pop("tqdm_class", tqdm_auto)
-    yield from zip(tqdm_class(iter1, **kwargs), *iter2plus)
+    yield from zip(tqdm_class(iter1, **tqdm_kwargs), *iter2plus)
 
 
 def tmap(function, *sequences, **tqdm_kwargs):

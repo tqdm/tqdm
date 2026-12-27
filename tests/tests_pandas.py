@@ -18,6 +18,31 @@ def test_pandas_setup(caperr):
     assert '100/123' in caperr()
 
 
+def test_pandas_unhashable_callable(caperr):
+    """A valid callable need not be hashable by pandas' builtin-function lookup."""
+    class Increment:
+        __hash__ = None
+
+        def __call__(self, value):
+            return value + 1
+
+    tqdm.pandas()
+    series = pd.Series([1, 2, 3])
+    assert series.progress_apply(Increment()).equals(pd.Series([2, 3, 4]))
+    assert '3/3' in caperr()
+
+
+def test_pandas_deprecated_t_keyword(tmp_file):
+    """A reused bar and apply keyword arguments retain their separate meanings."""
+    series = pd.Series([1, 2, 3])
+    with tqdm(total=3, file=tmp_file) as t:
+        tqdm.pandas(deprecated_t=t)
+        result = series.progress_apply(lambda value, offset: value + offset, offset=4)
+        assert result.equals(pd.Series([5, 6, 7]))
+        assert t.n == 3
+    assert '3/3' in tmp_file.getvalue()
+
+
 def test_pandas_rolling_expanding(caperr):
     """Test pandas.{Series,DataFrame}.{rolling,expanding}"""
     tqdm.pandas(leave=True, ascii=True)
@@ -130,8 +155,10 @@ def test_pandas_groupby_apply(caperr):
 def test_pandas_leave(caperr):
     df = pd.DataFrame(randint(0, 100, (1000, 6)))
     tqdm.pandas(leave=True, ascii=True)
-    df.groupby(0).progress_apply(lambda x: None)
-    assert '100%|##########| 100/100' in caperr()
+    grouped = df.groupby(0)
+    n = grouped.ngroups
+    grouped.progress_apply(lambda x: None)
+    assert f'100%|##########| {n}/{n}' in caperr()
 
 
 def test_pandas_apply_args_deprecation(caperr):

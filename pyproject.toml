@@ -1,25 +1,25 @@
 [build-system]
-requires = ["setuptools>=42", "setuptools-scm[toml]>=3.4"]
-build-backend = "setuptools.build_meta"
+requires = ['setuptools>=42', 'setuptools_scm[toml]>=3.4']
+build-backend = 'setuptools.build_meta'
 
 [tool.setuptools_scm]
 
 [tool.setuptools.packages.find]
-include = ["tqdm", "tqdm.*"]
+include = ['tqdm', 'tqdm.*']
 
 [project.urls]
-homepage = "https://tqdm.github.io"
-repository = "https://github.com/tqdm/tqdm"
-changelog = "https://tqdm.github.io/releases"
-wiki = "https://github.com/tqdm/tqdm/wiki"
+homepage = 'https://tqdm.github.io'
+repository = 'https://github.com/tqdm/tqdm'
+changelog = 'https://tqdm.github.io/releases'
+wiki = 'https://github.com/tqdm/tqdm/wiki'
 
 [project]
-name = "tqdm"
-dynamic = ["version"]
-maintainers = [{name = "tqdm developers", email = "devs@tqdm.ml"}]
+name = 'tqdm'
+dynamic = ['version']
+maintainers = [{name = "tqdm developers", email = 'tqdm@cdcl.ml'}]
 description = "Fast, Extensible Progress Meter"
 readme = "README.rst"
-requires-python = ">=3.8"
+requires-python = '>=3.10'
 keywords = ["progressbar", "progressmeter", "progress", "bar", "meter", "rate", "eta", "console", "terminal", "time"]
 license = {text = "MPL-2.0 AND MIT"}
 # Trove classifiers (https://pypi.org/pypi?%3Aaction=list_classifiers)
@@ -50,13 +50,12 @@ classifiers = [
     "Operating System :: Unix",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: Implementation",
     "Programming Language :: Python :: Implementation :: IronPython",
@@ -81,17 +80,17 @@ classifiers = [
 dependencies = ['colorama; platform_system == "Windows"']
 
 [project.optional-dependencies]
-discord = ["requests", "envwrap"]
-slack = ["slack-sdk", "envwrap"]
-telegram = ["requests", "envwrap"]
-notebook = ["ipywidgets>=6"]
+discord = ['requests', 'envwrap~=1.1']
+slack = ['slack-sdk', 'envwrap~=1.1']
+telegram = ['requests', 'envwrap~=1.1']
+notebook = ['ipywidgets>=6']
 
 [project.scripts]
-tqdm = "tqdm.cli:main"
+tqdm = 'tqdm.cli:main'
 
 [tool.flake8]
 max_line_length = 99
-exclude = [".git", "__pycache__", "build", "dist", ".eggs", ".asv", ".tox", ".ipynb_checkpoints"]
+exclude = ['.git', '__pycache__', 'build', 'dist', '.eggs', '.asv', '.tox', '.ipynb_checkpoints']
 
 [tool.yapf]
 spaces_before_comment = [15, 20]
@@ -108,98 +107,101 @@ blank_line_before_nested_class_or_def = false
 [tool.isort]
 line_length = 99
 multi_line_output = 4
-known_first_party = ["tqdm", "tests"]
+known_first_party = ['tqdm', 'tests']
 
 [tool.pytest.ini_options]
-minversion = "6.0"
+minversion = '6.0'
 timeout = 30
-log_level = "INFO"
-markers = ["asyncio", "slow"]
-python_files = ["tests_*.py", "tests_*.ipynb"]
-testpaths = ["tests"]
+log_level = 'INFO'
+markers = ['asyncio', 'slow']
+python_files = ['tests_*.py', 'tests_*.ipynb']
+testpaths = ['tests']
 addopts = "-v --tb=short -rxs -W=error --durations=0 --durations-min=0.1 --asyncio-mode=strict"
-asyncio_default_fixture_loop_scope = "function"
+asyncio_default_fixture_loop_scope = 'function'
 
 [tool.coverage.run]
 branch = true
 omit = [
-    "tqdm/contrib/bells.py",
-    "tqdm/contrib/slack.py",
-    "tqdm/contrib/discord.py",
-    "tqdm/contrib/telegram.py",
-    "tqdm/contrib/utils_worker.py"]
+    'tqdm/contrib/bells.py',
+    'tqdm/contrib/slack.py',
+    'tqdm/contrib/discord.py',
+    'tqdm/contrib/telegram.py',
+    'tqdm/contrib/utils_worker.py']
 [tool.coverage.report]
 show_missing = true
 
+[tool.prospector.pydocstyle]
+disable = [
+  'D105',
+  'D202',
+  'D203',
+  'D204',
+  'D205',
+  'D212', # TODO: pick one
+  'D213', # TODO: pick one
+  'D403',
+  'D415',
+  'D416'
+]
+[tool.prospector.pylint]
+run = false
+[tool.prospector.pyflakes]
+disable = ['F401']
+[tool.prospector.mccabe.options]
+max-complexity = 39
+
 [tool.tox]
-legacy_tox_ini = """
-[tox]
-min_version=4
-envlist=3.{8,9,10,11,12,13,14}{,-tf}{,-keras}, perf, check
-isolated_build=True
+requires = ['tox>=4.43']
+env_list = [
+    {prefix = '3.', start = 10, stop = 15},
+    {product = [{prefix = '3.', start = 10, stop = 15}, ['tf', 'keras', 'tf-keras']]},
+    'perf',
+    'check',
+]
+isolated_build = true
 
-[gh]
-python=
-    3.8 = 3.8
-    3.9 = 3.9
-    3.10 = 3.10
-    3.11 = 3.11
-    3.12 = 3.12
-    3.13 = 3.13-tf,3.13-tf-keras
-    3.14 = 3.14
+[tool.tox.gh.python]
+'3.10' = ['3.10']
+'3.11' = ['3.11']
+'3.12' = ['3.12']
+'3.13' = ['3.13']
+'3.14' = ['3.14-tf', '3.14-tf-keras']
+'3.15' = ['3.15']
 
-[core]
-deps=
-    pytest
-    pytest-cov
-    pytest-timeout
-    pytest-asyncio
-    ipywidgets
-    git+https://github.com/casperdcl/nbval
-    coverage
-    coveralls
-    codecov
-commands=
-    - {envpython} -m coveralls
-    {envpython} -m codecov -X pycov -e TOXENV
-    - codacy report -l Python -r coverage.xml --partial
+[tool.tox.env_run_base]
+pass_env = ['TOXENV', 'CI', 'GITHUB_*', 'CODECOV_*', 'COVERALLS_*', 'CODACY_*', 'HOME']
+deps = [
+    'pytest',
+    'pytest-cov',
+    'pytest-timeout',
+    'pytest-asyncio',
+    'ipywidgets',
+    'nbval @ git+https://github.com/casperdcl/nbval',
+    'coverage',
+    'coveralls',
+    'codecov',
+    {replace = 'if', condition = 'not factor.pypy3', then = ['cython', 'dask[delayed]', 'matplotlib', 'numpy', 'pandas', 'rich'], extend = true},
+    {replace = 'if', condition = 'factor.tf', then = ['tensorflow!=2.5.0'], extend = true},
+    {replace = 'if', condition = 'factor.keras', then = ['keras'], extend = true},
+]
+commands = [
+    ["{env_python}", "-m", "pytest", "--cov=tqdm", "--cov-report=", "-k", "not perf"],
+    ["{env_python}", "-m", "pytest", "--cov=tqdm", "--cov-report=xml", "--cov-report=term", "--cov-append",
+     "-W=ignore", "tests_notebook.ipynb", "--nbval", "--nbval-current-env", "--nbval-sanitize-with=.meta/nbval.ini"],
+    ["-", "{env_python}", "-m", "coveralls"],
+    ["{env_python}", "-m", "codecov", "-X", "pycov", "-e", "TOXENV"],
+    ["-", "codacy", "report", "-l", "Python", "-r", "coverage.xml", "--partial"],
+]
+allowlist_externals = ["codacy"]
 
-[testenv]
-passenv=TOXENV,CI,GITHUB_*,CODECOV_*,COVERALLS_*,CODACY_*,HOME
-deps=
-    {[core]deps}
-    cython
-    dask[delayed]
-    matplotlib
-    numpy
-    pandas
-    rich
-    tf: tensorflow!=2.5.0
-    keras: keras
-commands=
-    {envpython} -m pytest --cov=tqdm --cov-report= -k "not perf"
-    {envpython} -m pytest --cov=tqdm --cov-report=xml --cov-report=term --cov-append -W=ignore tests_notebook.ipynb --nbval --nbval-current-env --nbval-sanitize-with=.meta/nbval.ini
-    {[core]commands}
-allowlist_externals=codacy
+[tool.tox.env.perf]
+deps = ['pytest', 'pytest-timeout', 'pytest-asyncio']
+commands = [["{env_python}", "-m", "pytest", "-k", "perf"]]
 
-# no cython/numpy/pandas
-[testenv:pypy3]
-deps={[core]deps}
-
-[testenv:perf]
-deps=
-    pytest
-    pytest-timeout
-    pytest-asyncio
-commands={envpython} -m pytest -k perf
-
-[testenv:check]
-deps=
-    build
-    twine
-    py-make>=0.1.0
-commands=
-    {envpython} -m build
-    {envpython} -m twine check dist/*
-    {envpython} -m pymake -h
-"""
+[tool.tox.env.check]
+deps = ['build', 'twine', 'py-make>=0.1.0']
+commands = [
+    ["{env_python}", "-m", "build"],
+    ["{env_python}", "-m", "twine", "check", "dist/*"],
+    ["{env_python}", "-m", "pymake", "-h"],
+]

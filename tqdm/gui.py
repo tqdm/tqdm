@@ -24,14 +24,13 @@ __all__ = ['tqdm_gui', 'tgrange', 'tqdm', 'trange']
 class tqdm_gui(std_tqdm):  # pragma: no cover
     """Experimental Matplotlib GUI version of tqdm!"""
     # TODO: @classmethod: write() on GUI?
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, colour='g', **kwargs):
+        """see tqdm.tqdm for arguments."""
         from collections import deque
 
         import matplotlib as mpl
         import matplotlib.pyplot as plt
-        kwargs = kwargs.copy()
         kwargs['gui'] = True
-        colour = kwargs.pop('colour', 'g')
         super().__init__(*args, **kwargs)
 
         if self.disable:

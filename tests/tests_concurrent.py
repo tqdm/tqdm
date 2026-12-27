@@ -96,3 +96,16 @@ def test_chunksize_warning(iterables, should_warn, monkeypatch):
             process_map(dummy_func, *iterables)
     else:
         process_map(dummy_func, *iterables)
+
+
+@mark.skipif(sys.version_info < (3, 14), reason="requires Python 3.14+")
+@mark.parametrize("mapper", [process_map, thread_map])
+def test_buffered_map_pool_options(mapper, caperr):
+    """Forward buffering/pool options without losing automatic progress updates."""
+    kwargs = {'thread_name_prefix': 'tqdm-test', 'total': 8}
+    if mapper is process_map:
+        from multiprocessing import get_context
+        kwargs = {'mp_context': get_context('spawn'), 'max_tasks_per_child': 2}
+    assert mapper(dummy_func, range(8), max_workers=2, buffersize=2,
+                  mininterval=0, **kwargs) == list(range(1, 9))
+    assert '8/8' in caperr()

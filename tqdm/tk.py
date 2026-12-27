@@ -30,7 +30,7 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
 
     # TODO: @classmethod: write()?
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, grab=False, tk_parent=None, cancel_callback=None, **kwargs):
         """
         This class accepts the following parameters *in addition* to
         the parameters accepted by `tqdm`.
@@ -45,14 +45,11 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
             Create a cancel button and set `cancel_callback` to be called
             when the cancel or window close button is clicked.
         """
-        kwargs = kwargs.copy()
         kwargs['gui'] = True
         # convert disable = None to False
         kwargs['disable'] = bool(kwargs.get('disable', False))
         self._warn_leave = 'leave' in kwargs
-        grab = kwargs.pop('grab', False)
-        tk_parent = kwargs.pop('tk_parent', None)
-        self._cancel_callback = kwargs.pop('cancel_callback', None)
+        self._cancel_callback = cancel_callback
         super().__init__(*args, **kwargs)
 
         if self.disable:

@@ -2,9 +2,11 @@ name: Post Release
 on:
   release: {types: [published]}
   workflow_dispatch:
+permissions: {contents: read}
 jobs:
   docs:
     runs-on: ubuntu-slim
+    permissions: {contents: write}
     steps:
     - name: Checkout repo
       uses: actions/checkout@v7
