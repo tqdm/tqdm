@@ -2,7 +2,7 @@
 Thin wrappers around `concurrent.futures`.
 """
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from operator import length_hint
 
 from ..auto import tqdm as tqdm_auto
@@ -73,12 +73,20 @@ def ensure_lock(tqdm_class, lock_name="", lock=None):
     """get (create if necessary) and then restore `tqdm_class`'s lock"""
     old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
     if lock is None:
-        lock = old_lock or tqdm_class.get_lock()  # maybe create a new lock
+        if old_lock is None:
+            # Keep the default lock created by `get_lock()` installed on exit:
+            # deleting it races with concurrent maps/bars still using it (#1648)
+            old_lock = tqdm_class.get_lock()
+        lock = old_lock
     lock = getattr(lock, lock_name, lock)  # maybe subtype
     tqdm_class.set_lock(lock)
     yield lock
     if old_lock is None:
-        del tqdm_class._lock
+        # a caller-supplied lock on a class that had none: remove it only if it
+        # is still the installed lock (concurrent maps may have replaced it)
+        with suppress(AttributeError):
+            if vars(tqdm_class).get('_lock') is lock:
+                del tqdm_class._lock
     else:
         tqdm_class.set_lock(old_lock)
 
