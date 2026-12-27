@@ -2,13 +2,28 @@ import sys
 
 from pytest import mark, skip, warns
 
-from tqdm import TqdmWarning
+from tqdm import TqdmWarning, tqdm
 from tqdm.contrib import concurrent
 from tqdm.contrib.concurrent import interpreter_map, process_map, thread_map
 
 
 def dummy_func(x):
     return x + 1
+
+
+def test_thread_map_preserves_lock_inheritance():
+    from threading import RLock
+
+    class Parent(tqdm):
+        pass
+
+    class Child(Parent):
+        pass
+
+    Parent.set_lock(RLock())
+    assert thread_map(dummy_func, [1], tqdm_class=Child, disable=True) == [2]
+    Parent.set_lock(RLock())
+    assert Child.get_lock() is Parent.get_lock()
 
 
 def test_min_map_len():
