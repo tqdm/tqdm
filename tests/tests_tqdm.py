@@ -4,6 +4,7 @@ import re
 import sys
 from importlib import import_module
 from io import BytesIO, IOBase
+from subprocess import run  # nosec B404
 
 from pytest import importorskip, mark, raises, warns
 
@@ -908,6 +909,24 @@ def test_eta(caperr):
         pass
     err = caperr()
     assert f"\r100%|{dt.now():%Y-%m-%d}\n" in err
+
+
+@mark.parametrize('bar_format', [None, '{l_bar}{eta:%Y-%m-%d}'])
+@mark.parametrize('cleanup', [
+    '', 'pbar.close()', 'del pbar',
+    'import gc; cycle = [pbar]; cycle.append(cycle); del pbar, cycle; gc.collect()'])
+def test_shutdown_with_main_import(bar_format, cleanup):
+    """An unclosed global progress bar must not crash during shutdown (#1687)."""
+    code = ('import __main__\nfrom tqdm import tqdm\n'
+            f'pbar = tqdm(total=10, mininterval=1000, bar_format={bar_format!r})\n'
+            f'pbar.update(1)\n{cleanup}\n')
+    result = run([sys.executable, '-X', 'faulthandler', '-c', code],  # nosec B603
+                 capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert 'Exception ignored' not in result.stderr
+    if cleanup:
+        assert '10%' in result.stderr
+        assert result.stderr.endswith('\n')
 
 
 def test_unpause(caperr):
