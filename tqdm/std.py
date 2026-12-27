@@ -615,7 +615,7 @@ class tqdm(Comparable):
 
             l_bar += f'{percentage:3.0f}%|'
 
-            if ncols == 0:
+            if ncols == 0 and not bar_format:
                 return l_bar[:-1] + r_bar[1:]
 
             format_dict.update(l_bar=l_bar)
