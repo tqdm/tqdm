@@ -27,6 +27,13 @@ class FractionColumn(ProgressColumn):
 
     def render(self, task):
         """Calculate common unit for completed and total."""
+        scale = self.unit_scale
+        if scale and scale != 1:
+            completed = f"{task.completed * scale:,}".removesuffix(".0")
+            total = (f"{task.total * scale:,}".removesuffix(".0")
+                     if task.total is not None else "?")
+            return Text(f"{completed}/{total} ", style="progress.download")
+
         completed = int(task.completed)
         # total is None when the iterable has no length (e.g. a generator)
         total = int(task.total) if task.total is not None else None
@@ -59,7 +66,10 @@ class RateColumn(ProgressColumn):
         speed = task.speed
         if speed is None:
             return Text(f"? {self.unit}/s", style="progress.data.speed")
-        if self.unit_scale:
+        scale = self.unit_scale
+        if scale and scale != 1:
+            return Text(f"{speed * scale:,.2f} {self.unit}/s", style="progress.data.speed")
+        if scale:
             unit, suffix = filesize.pick_unit_and_suffix(
                 speed,
                 ["", "K", "M", "G", "T", "P", "E", "Z", "Y"],
