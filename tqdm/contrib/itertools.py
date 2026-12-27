@@ -21,16 +21,32 @@ def chain(*iterables, total=None, tqdm_class=tqdm_auto, **kwargs):
     return tqdm_class(itertools.chain(*iterables), total=total, **kwargs)
 
 
-def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, **kwargs):
-    """Equivalent of `itertools.product`."""
-    if total is None:
-        try:
-            lens = list(map(len, iterables))
-        except (TypeError, AttributeError):
-            pass
-        else:
-            total = math.prod(lens) ** repeat
-    yield from tqdm_class(itertools.product(*iterables, repeat=repeat), total=total, **kwargs)
+def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, return_bar=False, **kwargs):
+    """
+    Equivalent of `itertools.product`.
+
+    By default, return a generator that reads its inputs on first use.
+    Set `return_bar=True` to construct the product immediately and
+    return the progress bar, e.g. to update its postfix::
+
+        with product('ab', range(3), return_bar=True) as bar:
+            for name, i in bar:
+                bar.set_postfix(name=name, index=i)
+    """
+    def make_bar(total):
+        if total is None:
+            try:
+                lens = list(map(len, iterables))
+            except (TypeError, AttributeError):
+                pass
+            else:
+                total = math.prod(lens) ** repeat
+        return tqdm_class(itertools.product(*iterables, repeat=repeat), total=total, **kwargs)
+
+    def generate():
+        yield from make_bar(total)
+
+    return make_bar(total) if return_bar else generate()
 
 
 def permutations(iterable, r=None, total=None, tqdm_class=tqdm_auto, **kwargs):

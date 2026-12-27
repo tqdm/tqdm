@@ -5,6 +5,7 @@ import itertools as it
 
 from pytest import mark
 
+from tqdm import tqdm
 from tqdm.contrib import itertools as tit
 
 
@@ -38,6 +39,38 @@ def test_product(caperr):
 
     assert list(tit.product(a, no_len(a), total=81)) == list(it.product(a, no_len(a)))
     assert "81/81" in caperr()
+
+
+def test_product_lazy_iterator(caperr):
+    source = iter(range(3))
+    pairs = tit.product(source, 'ab')
+    assert next(source) == 0  # product has not consumed its inputs yet
+    assert next(pairs) == (1, 'a')
+    assert list(pairs) == [(1, 'b'), (2, 'a'), (2, 'b')]
+    assert "4it" in caperr()
+
+
+def test_product_return_bar(caperr):
+    with tit.product('ab', repeat=2, return_bar=True) as bar:
+        assert bar.total == 4
+        bar.set_postfix(step='train')
+        assert list(bar) == list(it.product('ab', repeat=2))
+        assert bar.n == 4
+    assert "step=train" in caperr()
+
+
+def test_product_return_bar_custom(tmp_file):
+    class CustomTqdm(tqdm):
+        """Distinguish the caller's bar from the default class."""
+
+    with tit.product(no_len('ab'), total=2, tqdm_class=CustomTqdm, file=tmp_file,
+                     return_bar=True) as bar:
+        assert isinstance(bar, CustomTqdm)
+        assert bar.total == 2
+        items = iter(bar)
+        assert next(items) == ('a',)
+        assert not bar.disable
+    assert bar.disable
 
 
 def test_permutations(caperr):
