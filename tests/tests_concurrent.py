@@ -1,4 +1,6 @@
 import sys
+from io import StringIO
+from threading import Event, Thread
 
 from pytest import mark, skip, warns
 
@@ -9,6 +11,68 @@ from tqdm.contrib.concurrent import interpreter_map, process_map, thread_map
 
 def dummy_func(x):
     return x + 1
+
+
+def test_ensure_lock_thread_safety(monkeypatch):
+    """Live bars must keep their class lock when a concurrent map exits (#1648)."""
+    from tqdm.auto import tqdm as tqdm_auto
+    from tqdm.contrib.concurrent import ensure_lock
+
+    for cls in tqdm_auto.__mro__:
+        if '_lock' in vars(cls):
+            monkeypatch.delattr(cls, '_lock')
+
+    first_in, second_in, first_out = Event(), Event(), Event()
+    errors = []
+
+    def first():
+        try:
+            with ensure_lock(tqdm_auto):
+                first_in.set()
+                assert second_in.wait(5)
+        except Exception as err:
+            errors.append(err)
+        finally:
+            first_out.set()
+
+    def second():
+        try:
+            assert first_in.wait(5)
+            with ensure_lock(tqdm_auto):
+                bar = tqdm_auto(total=2, file=StringIO())
+                second_in.set()
+                assert first_out.wait(5)
+                bar.update(1)
+                bar.close()
+        except Exception as err:
+            errors.append(err)
+
+    threads = [Thread(target=first), Thread(target=second)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(10)
+    assert not any(thread.is_alive() for thread in threads)
+    assert not errors
+    assert hasattr(tqdm_auto, '_lock')
+
+
+def test_ensure_lock_explicit_removal(monkeypatch):
+    """A caller-supplied lock is still removed on exit when unchanged (#1648)."""
+    from threading import RLock
+
+    from tqdm.auto import tqdm as tqdm_auto
+    from tqdm.contrib.concurrent import ensure_lock
+
+    for cls in tqdm_auto.__mro__:
+        if '_lock' in vars(cls):
+            monkeypatch.delattr(cls, '_lock')
+
+    lock = RLock()
+    with ensure_lock(tqdm_auto, lock=lock) as installed:
+        assert installed is lock
+        assert tqdm_auto.get_lock() is lock
+    assert '_lock' not in vars(tqdm_auto)
 
 
 def test_min_map_len():
