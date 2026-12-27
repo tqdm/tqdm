@@ -22,7 +22,8 @@ def chain(*iterables, total=None, tqdm_class=tqdm_auto, **kwargs):
 
 
 def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, return_bar=False, **kwargs):
-    """Equivalent of `itertools.product`.
+    """
+    Equivalent of `itertools.product`.
 
     By default, return a generator that reads its inputs on first use.
     Set `return_bar=True` to construct the product immediately and
