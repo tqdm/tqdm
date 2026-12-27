@@ -1152,7 +1152,10 @@ class tqdm(Comparable):
             warn("AttributeError ignored", TqdmWarning, stacklevel=2)
 
     def __del__(self):
-        self.close()
+        # Rendering can call into modules that have already been finalized,
+        # e.g. datetime on CPython 3.13/3.14 (python/cpython#132413).
+        if not sys.is_finalizing():
+            self.close()
 
     def __str__(self):
         return self.format_meter(**self.format_dict)
