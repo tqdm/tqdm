@@ -7,6 +7,7 @@ Usage:
 >>> for i in trange(10):
 ...     ...
 """
+import os
 import sys
 from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
@@ -28,6 +29,23 @@ __all__ = ['tqdm', 'trange',
            'TqdmTypeError', 'TqdmKeyError', 'TqdmWarning',
            'TqdmExperimentalWarning', 'TqdmDeprecationWarning',
            'TqdmMonitorWarning']
+
+# Tracks which progress bar currently owns the last line of each stream when
+# running inside a Jupyter-launched external process (whose output does not
+# support ANSI cursor-up movement).
+_jupyter_last_bar = {}
+
+
+def _in_jupyter():
+    return 'JPY_PARENT_PID' in os.environ
+
+
+def _stream_key(fp):
+    # tqdm wraps streams in per-instance proxy objects; track the underlying
+    # stream so that bars sharing it coordinate their output.
+    while hasattr(fp, '_wrapped'):
+        fp = fp._wrapped
+    return id(fp)
 
 
 class TqdmTypeError(TypeError):
@@ -1309,6 +1327,8 @@ class tqdm(Comparable):
                 self._ema_dt = lambda: None
                 self.display(pos=0)
                 fp_write('\n')
+                if _in_jupyter():
+                    _jupyter_last_bar.pop(_stream_key(self.fp), None)
             else:
                 # clear previous display
                 if self.display(msg='', pos=pos) and not pos:
@@ -1322,7 +1342,13 @@ class tqdm(Comparable):
         if not nolock:
             self._lock.acquire()
         pos = abs(self.pos)
-        if pos < (self.nrows or 20):
+        if _in_jupyter():
+            key = _stream_key(self.fp)
+            if _jupyter_last_bar.get(key) == id(self):
+                self.sp('')
+                self.fp.write('\r')  # place cursor back at the beginning of line
+                _jupyter_last_bar.pop(key, None)
+        elif pos < (self.nrows or 20):
             self.moveto(pos)
             self.sp('')
             self.fp.write('\r')  # place cursor back at the beginning of line
@@ -1448,7 +1474,12 @@ class tqdm(Comparable):
 
     def moveto(self, n):
         # TODO: private method
-        self.fp.write('\n' * n + _term_move_up() * -n)
+        if _in_jupyter():
+            # Jupyter output handles newlines but ignores ANSI cursor-up
+            if n > 0:
+                self.fp.write('\n' * n)
+        else:
+            self.fp.write('\n' * n + _term_move_up() * -n)
         getattr(self.fp, 'flush', lambda: None)()
 
     @property
@@ -1497,6 +1528,24 @@ class tqdm(Comparable):
                 "Please use `tqdm.gui.tqdm(...)`"
                 " instead of `tqdm(..., gui=True)`\n",
                 fp_write=getattr(self.fp, 'write', sys.stderr.write))
+
+        if _in_jupyter():
+            key = _stream_key(self.fp)
+            last = _jupyter_last_bar.get(key)
+            if msg == '':
+                if last == id(self):
+                    self.sp('')
+                    self.fp.write('\r')
+                    _jupyter_last_bar.pop(key, None)
+                return True
+            if last != id(self):
+                if last is not None:
+                    # Cannot move the cursor back up to a previous bar, so
+                    # continue on a fresh line instead of overwriting it.
+                    self.fp.write('\n')
+                _jupyter_last_bar[key] = id(self)
+            self.sp(self.__str__() if msg is None else msg)
+            return True
 
         if pos:
             self.moveto(pos)
