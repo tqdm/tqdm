@@ -60,9 +60,12 @@ def test_product_return_bar(caperr):
 
 
 def test_product_return_bar_custom(tmp_file):
-    with tit.product(no_len('ab'), total=2, tqdm_class=tqdm, file=tmp_file,
+    class CustomTqdm(tqdm):
+        """Distinguish the caller's bar from the default class."""
+
+    with tit.product(no_len('ab'), total=2, tqdm_class=CustomTqdm, file=tmp_file,
                      return_bar=True) as bar:
-        assert type(bar) is tqdm
+        assert isinstance(bar, CustomTqdm)
         assert bar.total == 2
         items = iter(bar)
         assert next(items) == ('a',)
