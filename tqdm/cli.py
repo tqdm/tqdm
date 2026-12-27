@@ -147,7 +147,8 @@ CLI_EXTRA_DOC = r"""
     null  : bool, optional
         If true, will discard input (no stdout).
     manpath  : str, optional
-        Directory in which to install tqdm man pages.
+        Section directory in which to install `tqdm.1`, e.g.
+        `/usr/local/share/man/man1`. Must already exist.
     comppath  : str, optional
         Directory in which to place tqdm completion.
     log  : str, optional

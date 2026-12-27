@@ -135,6 +135,26 @@ Latest Docker release
     docker pull tqdm/tqdm
     docker run -i --rm tqdm/tqdm --help
 
+Manual page
+~~~~~~~~~~~
+
+On Unix-like systems with ``man``, install the bundled manual page into a
+section directory (``man1``), not the manual root (``share/man``). For example,
+choose a writable prefix and use the Python interpreter where ``tqdm`` is installed:
+
+.. code:: sh
+
+    prefix="$HOME/.local"
+    mkdir -p "$prefix/share/man/man1"
+    python -m tqdm --manpath "$prefix/share/man/man1"
+    man -M "$prefix/share/man" tqdm
+
+``--manpath`` copies ``tqdm.1`` directly into the specified existing directory;
+it does not create a ``man1`` subdirectory. Replace ``prefix`` with your preferred
+installation prefix. The ``man -M`` option takes the parent manual root, without
+``man1``, and allows viewing the page even if that prefix is not in the default
+manual search path.
+
 Other
 ~~~~~
 
@@ -509,7 +529,8 @@ Extra CLI Options
 * null  : bool, optional  
     If true, will discard input (no stdout).
 * manpath  : str, optional  
-    Directory in which to install tqdm man pages.
+    Section directory in which to install ``tqdm.1``, e.g.
+    ``/usr/local/share/man/man1``. Must already exist.
 * comppath  : str, optional  
     Directory in which to place tqdm completion.
 * log  : str, optional  
