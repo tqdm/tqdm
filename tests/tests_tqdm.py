@@ -255,6 +255,10 @@ def test_format_meter():
     # no trimming when ncols=0 or None
     assert format_meter(1, 100, 12, ncols=None, bar_format="{desc}", prefix=long_desc) == long_desc
     assert format_meter(1, None, 12, ncols=0, bar_format="{desc}", prefix=long_desc) == long_desc
+    # ncols=0 with a custom bar_format and a known total respects the format
+    # instead of falling back to the default layout
+    assert format_meter(1, 100, 12, ncols=0, bar_format="{desc}", prefix="hello") == "hello"
+    assert format_meter(5, 10, 1, ncols=0, bar_format="{n}/{total}") == "5/10"
 
 
 def test_ANSI_escape_codes():
