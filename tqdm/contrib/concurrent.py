@@ -71,7 +71,7 @@ class _InterpreterLock:
 @contextmanager
 def ensure_lock(tqdm_class, lock_name="", lock=None):
     """get (create if necessary) and then restore `tqdm_class`'s lock"""
-    old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
+    old_lock = vars(tqdm_class).get('_lock')  # don't shadow an inherited lock on restore
     if lock is None:
         lock = old_lock or tqdm_class.get_lock()  # maybe create a new lock
     lock = getattr(lock, lock_name, lock)  # maybe subtype
