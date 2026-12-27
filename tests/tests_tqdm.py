@@ -4,6 +4,7 @@ import re
 import sys
 from importlib import import_module
 from io import BytesIO, IOBase
+from threading import Lock
 
 from pytest import importorskip, mark, raises, warns
 
@@ -528,6 +529,125 @@ def test_delay(caperr):
     t.update(1)
     assert caperr()
     t.close()
+
+
+@mark.parametrize("delay", [0, 1000000])
+@mark.parametrize("method,args", [
+    ("refresh", ()),
+    ("set_description", ("working",)),
+    ("set_postfix", ({"state": "running"},)),
+])
+def test_delay_refresh_close(tmp_file, delay, method, args):
+    """Explicit refreshes create a display that needs clearing on close."""
+    with tqdm(total=2, file=tmp_file, delay=delay, leave=False,
+              bar_format="{desc}{n}/{total}{postfix}") as t:
+        timing = (t.start_t, t.last_print_t, t.last_print_n, t.miniters)
+        getattr(t, method)(*args)
+        assert (t.start_t, t.last_print_t, t.last_print_n, t.miniters) == timing
+        before = tmp_file.getvalue()
+        visible = before.rsplit('\r', 1)[-1]
+        assert '0/2' in visible
+    after = tmp_file.getvalue()
+    assert after[len(before):] == '\r' + ' ' * len(visible) + '\r'
+    assert squash_ctrlchars(after) == ['']
+    t.close()
+    assert tmp_file.getvalue() == after
+
+
+@mark.parametrize("update", [False, True])
+def test_delay_no_display_close(tmp_file, update):
+    with tqdm(total=2, file=tmp_file, delay=1000000, leave=False) as t:
+        if update:
+            t.update()
+        assert tmp_file.getvalue() == ''
+    assert tmp_file.getvalue() == ''
+
+
+@mark.parametrize("leave", [True, None])
+def test_delay_refresh_leave(tmp_file, leave):
+    with tqdm(total=2, file=tmp_file, delay=1000000, leave=leave,
+              bar_format="{n}/{total}") as t:
+        t.refresh()
+        before = tmp_file.getvalue()
+        assert before == '\r0/2'
+    assert tmp_file.getvalue()[len(before):] == '\r0/2\n'
+    assert squash_ctrlchars(tmp_file.getvalue()) == ['0/2', '']
+
+
+def test_delay_refresh_context_error(tmp_file):
+    with raises(ValueError, match="work failed"):
+        with tqdm(total=2, file=tmp_file, delay=1000000, leave=False,
+                  bar_format="{n}/{total}") as t:
+            t.refresh()
+            assert tmp_file.getvalue() == '\r0/2'
+            raise ValueError("work failed")
+    assert tmp_file.getvalue() == '\r0/2\r   \r'
+    assert squash_ctrlchars(tmp_file.getvalue()) == ['']
+
+
+def test_delay_disabled_refresh(tmp_file):
+    with tqdm(total=2, file=tmp_file, delay=1000000, disable=True) as t:
+        t.refresh()
+    assert tmp_file.getvalue() == ''
+
+
+def test_delay_refresh_lock_rejected(tmp_file):
+    with tqdm(total=2, file=tmp_file, delay=1000000, leave=False) as t:
+        default_lock = tqdm.get_lock()
+        lock = Lock()
+        tqdm.set_lock(lock)
+        try:
+            with lock:
+                assert t.refresh(lock_args=(False,)) is False
+        finally:
+            tqdm.set_lock(default_lock)
+    assert tmp_file.getvalue() == ''
+
+
+def test_delay_refresh_hidden(tmp_file):
+    with tqdm(total=2, file=tmp_file, delay=1000000, leave=False,
+              position=2, nrows=2) as t:
+        t.refresh()
+        assert tmp_file.getvalue() == ''
+    assert tmp_file.getvalue() == ''
+
+
+def test_delay_refresh_nested(tmp_file):
+    with tqdm(total=2, file=tmp_file, leave=False, desc="outer"):
+        with tqdm(total=2, file=tmp_file, delay=1000000, leave=None,
+                  desc="inner") as t:
+            t.refresh()
+            assert any('inner' in line for line in squash_ctrlchars(tmp_file.getvalue()))
+        lines = squash_ctrlchars(tmp_file.getvalue())
+        assert 'outer' in lines[0]
+        assert not any(line.strip() for line in lines[1:])
+    assert not any(line.strip() for line in squash_ctrlchars(tmp_file.getvalue()))
+
+
+def test_delay_refresh_hidden_placeholder(tmp_file):
+    with tqdm(total=2, file=tmp_file, delay=1000000, leave=False,
+              position=1, nrows=2) as t:
+        t.refresh()
+        assert 'more hidden' in tmp_file.getvalue()
+    assert not any(line.strip() for line in squash_ctrlchars(tmp_file.getvalue()))
+
+
+def test_delay_partial_init(tmp_file):
+    with raises(TypeError):
+        tqdm(total=2, file=tmp_file, ncols="invalid")
+
+
+def test_delay_refresh_write_error():
+    class FailingOutput:
+        def write(self, text):
+            raise OSError("write failed")
+
+        def flush(self):
+            pass
+
+    with tqdm(total=2, file=FailingOutput(), delay=1000000, leave=False) as t:
+        with raises(OSError, match="write failed"):
+            t.refresh(nolock=True)
 
 
 def test_min_iters(caperr):
@@ -1579,3 +1699,71 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+def test_external_write_stdout_none(monkeypatch):
+    """Applications with no stdout may still enter the write context."""
+    monkeypatch.setattr(sys, 'stdout', None)
+    with tqdm.external_write_mode():
+        assert sys.stdout is None
+
+
+def test_clear_nolock_and_dynamic_columns(tmp_file):
+    """Explicit clears and real terminal sizing preserve refresh/close output."""
+    with tqdm(total=2, file=tmp_file, dynamic_ncols=True, leave=False,
+              bar_format='{n}/{total}') as t:
+        assert str(t) == '0/2'
+        t.clear(nolock=True)
+        assert tmp_file.getvalue().endswith('\r   \r')
+        t.refresh()
+        assert tmp_file.getvalue().endswith('\r0/2')
+    assert tmp_file.getvalue().endswith('\r0/2\r   \r')
+
+
+def test_close_closed_stream():
+    """Closing an already rendered bar tolerates a subsequently closed stream."""
+    from io import StringIO
+
+    stream = StringIO()
+    t = tqdm(total=2, file=stream)
+    stream.close()
+    t.close()
+    t.close()
+    assert t.disable
+
+
+def test_bar_type_only_formatspec():
+    assert format(Bar(1, default_len=3), 'a') == '###'
+
+
+def test_deprecated_thread_lock():
+    from tqdm.std import TqdmDefaultWriteLock
+
+    with warns(TqdmDeprecationWarning, match='create_th_lock not needed'):
+        TqdmDefaultWriteLock.create_th_lock()
+
+
+@mark.parametrize('work_error', [False, True])
+def test_context_write_attribute_error(work_error):
+    """A stream failure on exit must not replace an existing application error."""
+    from io import StringIO
+
+    class FailingStream(StringIO):
+        fail = False
+
+        def write(self, text):
+            if self.fail:
+                raise AttributeError('stream disconnected')
+            return super().write(text)
+
+    with FailingStream() as stream:
+        if work_error:
+            with raises(ValueError, match='work failed'):
+                with warns(TqdmWarning, match='AttributeError ignored'):
+                    with tqdm(total=2, file=stream):
+                        stream.fail = True
+                        raise ValueError('work failed')
+        else:
+            with raises(AttributeError, match='stream disconnected'):
+                with tqdm(total=2, file=stream):
+                    stream.fail = True
