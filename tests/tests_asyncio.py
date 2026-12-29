@@ -3,7 +3,7 @@ from functools import partial
 from sys import platform
 from time import time
 
-from pytest import mark
+from pytest import mark, raises
 
 from tqdm.asyncio import tarange, tqdm_asyncio
 
@@ -132,6 +132,42 @@ async def test_gather_exceptions(caperr):
     assert isinstance(res[1], ValueError)
     assert res[0] == 0
     assert res[2] == 4
+
+
+@mark.asyncio
+@mark.parametrize("return_exceptions", [False, True])
+async def test_gather_parent_cancellation(return_exceptions):
+    started = asyncio.Event()
+    stopped = asyncio.Event()
+
+    async def worker():
+        try:
+            started.set()
+            await asyncio.Event().wait()
+        finally:
+            await asyncio.sleep(0)
+            stopped.set()
+
+    pending = asyncio.get_running_loop().create_future()
+    batch = asyncio.create_task(gather(worker(), pending, return_exceptions=return_exceptions))
+    await started.wait()
+    batch.cancel()
+    with raises(asyncio.CancelledError):
+        await batch
+    assert stopped.is_set()
+    assert pending.cancelled()
+
+
+@mark.asyncio
+async def test_gather_child_cancellation_keeps_sibling_running():
+    loop = asyncio.get_running_loop()
+    child, sibling = loop.create_future(), loop.create_future()
+    child.cancel()
+    with raises(asyncio.CancelledError):
+        await gather(child, sibling)
+    assert not sibling.done()
+    sibling.set_result(42)
+    await asyncio.sleep(0)
 
 
 class AIterable:
