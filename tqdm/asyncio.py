@@ -81,14 +81,28 @@ class tqdm_asyncio(std_tqdm):
         async def wrap_awaitable(i, f):
             try:
                 return i, await f
+            except asyncio.CancelledError as exc:
+                # Distinguish a cancelled child from cancellation of gather itself.
+                return None, exc
             except Exception as e:  # noqa: BLE001
                 if return_exceptions:
                     return i, e
                 raise
 
-        ifs = [wrap_awaitable(i, f) for i, f in enumerate(fs)]
-        res = [await f for f in cls.as_completed(ifs, loop=loop, timeout=timeout,
-                                                 total=total, **tqdm_kwargs)]
+        tasks = [asyncio.create_task(wrap_awaitable(i, f)) for i, f in enumerate(fs)]
+        res = []
+        for future in cls.as_completed(tasks, loop=loop, timeout=timeout,
+                                       total=total, **tqdm_kwargs):
+            try:
+                index, value = await future
+            except asyncio.CancelledError:
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                raise
+            if index is None:
+                raise value
+            res.append((index, value))
         return [i for _, i in sorted(res)]
 
 
