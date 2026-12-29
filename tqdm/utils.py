@@ -305,7 +305,8 @@ def _screen_shape_wrapper():  # pragma: no cover
         try:
             from os import get_terminal_size
             cols, lines = get_terminal_size(getattr(fp, 'fileno', lambda: None)())
-            return cols - 1, lines - 1
+            # 0 means unknown (e.g. pty without a window size)
+            return cols - 1 if cols else None, lines - 1 if lines else None
         except Exception:
             return None, None
 
