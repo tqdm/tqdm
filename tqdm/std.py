@@ -920,6 +920,9 @@ class tqdm(Comparable):
                 # Apply the provided function (in **kwargs)
                 # on the df using our wrapper (which provides bar updating)
                 try:
+                    # pandas renamed DataFrame.applymap to map in 2.1 and removed it in 3.0.
+                    if df_function == 'applymap' and hasattr(DataFrame, 'map'):
+                        return df.map(wrapper, **kwargs)
                     return getattr(df, df_function)(wrapper, **kwargs)
                 finally:
                     t.close()
