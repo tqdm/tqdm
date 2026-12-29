@@ -156,7 +156,8 @@ class Bar:
         assert default_len > 0
         self.frac = frac
         self.default_len = default_len
-        self.charset = charset
+        # a single symbol is the fill: pad with a blank to avoid dividing by zero
+        self.charset = " " + charset if len(charset) == 1 else charset
         self.colour = colour
 
     @property

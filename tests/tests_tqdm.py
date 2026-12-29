@@ -1579,3 +1579,9 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+def test_single_char_ascii_bar():
+    """A one-character `ascii` fills the bar on a blank background."""
+    assert tqdm.format_meter(5, 10, 0, ncols=4, ascii="#", bar_format="{bar}") == "##  "
+    assert f"{Bar(0.5, charset='#'):4}" == "##  "
