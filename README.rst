@@ -475,6 +475,8 @@ Parameters
 * lock_args  : tuple, optional  
     Passed to ``refresh`` for intermediate output
     (initialisation, iterating, and updating).
+* lock  : lock, optional  
+    Lock to use for the progress bar instead of creating a new one.
 * nrows  : int, optional  
     The screen height. If specified, hides nested bars outside this
     bound. If unspecified, attempts to use environment height.
