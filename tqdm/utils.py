@@ -179,8 +179,7 @@ class ObjectWrapper:
 
 class SimpleTextIOWrapper(ObjectWrapper):
     """
-    Change only `.write()` of the wrapped object by encoding the passed
-    value and passing the result to the wrapped object's `.write()` method.
+    Encode text before writing to a binary stream or a text stream's buffer.
     """
     # pylint: disable=too-few-public-methods
     def __init__(self, wrapped, encoding):
@@ -189,9 +188,10 @@ class SimpleTextIOWrapper(ObjectWrapper):
 
     def write(self, s):
         """
-        Encode `s` and pass to the wrapped object's `.write()` method.
+        Encode `s` and write to the stream's binary buffer when available.
         """
-        return self._wrapped.write(s.encode(self.wrapper_getattr('encoding')))
+        stream = getattr(self._wrapped, 'buffer', self._wrapped)
+        return stream.write(s.encode(self.wrapper_getattr('encoding')))
 
     def __eq__(self, other):
         return self._wrapped == getattr(other, '_wrapped', other)

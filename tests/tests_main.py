@@ -64,6 +64,15 @@ def test_main_bytes(capsysbinary, monkeypatch):
     assert str(len(IN_DATA)) + "B" in err.decode('U8')
 
 
+def test_main_write_bytes(capsysbinary, monkeypatch):
+    data = b'foo\nbar\n'
+    monkeypatch.setattr(sys, 'stdin', BytesIO(data))
+    main(sys.stderr, ['--write-bytes', '--desc', 'café'])
+    out, err = capsysbinary.readouterr()
+    assert out == data
+    assert 'café: 2it'.encode() in err
+
+
 def test_main_bytes_buf_size(monkeypatch):
     N = 1 << 20
     data = b'x' * N
