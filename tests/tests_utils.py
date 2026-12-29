@@ -2,7 +2,7 @@ from ast import literal_eval
 from collections import defaultdict
 from typing import Optional
 
-from pytest import warns
+from pytest import raises, warns
 
 from tqdm.utils import envwrap
 
@@ -66,6 +66,20 @@ def test_envwrap_positional_override(monkeypatch):
     assert func('prefix', value=5) == ('prefix', 5, 4)
     assert func('prefix', 5) == ('prefix', 5, 4)
     assert func('prefix', 5, limit=6) == ('prefix', 5, 6)
+
+
+def test_envwrap_positional_only_default(monkeypatch):
+    monkeypatch.setenv('FUNC_STOP', '4')
+
+    @envwrap('func')
+    def func(source, start=0, stop=2, /):
+        return source[start:stop]
+
+    assert func('abcdef') == 'abcd'
+    assert func('abcdef', 1) == 'bcd'
+    assert func('abcdef', 1, 3) == 'bc'
+    error = raises(TypeError, func)
+    assert 'source' in str(error.value)
 
 
 def test_envwrap_method_positional_override(monkeypatch):
