@@ -5,7 +5,7 @@ import os
 import re
 import sys
 from functools import partial, partialmethod, wraps
-from inspect import signature
+from inspect import Parameter, signature
 from types import NoneType
 # TODO consider using wcswidth third-party package for 0-width characters
 from unicodedata import east_asian_width
@@ -99,8 +99,17 @@ def envwrap(name, app="", types=None, is_method=False):
         if overrides.keys().isdisjoint(positional):
             return part(func, **overrides)
 
+        # Positional-only overrides must be passed after any skipped defaults.
+        stop = max((i for i, p in enumerate(params.values(), 1)
+                    if p.kind == p.POSITIONAL_ONLY and p.name in overrides), default=0)
+        positional_defaults = tuple(overrides.pop(k, params[k].default) for k in positional[:stop])
+
         @wraps(func)
         def call(*args, **kwargs):
+            for value in positional_defaults[len(args):]:
+                if value is Parameter.empty:
+                    break  # let the function report the missing required argument
+                args += (value,)
             supplied = positional[:len(args)]
             defaults = {k: v for k, v in overrides.items() if k not in supplied}
             defaults.update(kwargs)
