@@ -23,6 +23,11 @@ iterable with ``tqdm(iterable)``, and you're done!
 
 ``76%|████████████████████████        | 7568/10000 [00:33<00:10, 229.00it/s]``
 
+Here, ``7568/10000`` means 7,568 of 10,000 iterations are complete (76%).
+In ``00:33<00:10``, 33 seconds have elapsed and an estimated 10 seconds
+remain. The rate is 229 iterations per second (``it/s``). For slower loops,
+``s/it`` shows seconds per iteration.
+
 ``trange(N)`` can also be used as a convenient shortcut for
 ``tqdm(range(N))``.
 
