@@ -87,9 +87,11 @@ class tqdm_asyncio(std_tqdm):
                 raise
 
         ifs = [wrap_awaitable(i, f) for i, f in enumerate(fs)]
-        res = [await f for f in cls.as_completed(ifs, loop=loop, timeout=timeout,
-                                                 total=total, **tqdm_kwargs)]
-        return [i for _, i in sorted(res)]
+        results = [None] * len(fs)
+        for f in cls.as_completed(ifs, loop=loop, timeout=timeout, total=total, **tqdm_kwargs):
+            i, result = await f
+            results[i] = result
+        return results
 
 
 def tarange(*args, **kwargs):
