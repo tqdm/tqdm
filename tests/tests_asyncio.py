@@ -118,6 +118,21 @@ async def test_gather(caperr):
     assert res == list(range(0, 30 * 2, 2))
 
 
+@mark.asyncio
+async def test_gather_out_of_order():
+    ready = asyncio.Event()
+
+    async def first():
+        await ready.wait()
+        return 'first'
+
+    async def second():
+        ready.set()
+        return 'second'
+
+    assert await gather(first(), second(), total=5, disable=True) == ['first', 'second']
+
+
 async def raise_exc(i):
     if i == 1:
         raise ValueError("test")
