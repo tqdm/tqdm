@@ -78,8 +78,8 @@ def test_envwrap_positional_only_default(monkeypatch):
     assert func('abcdef') == 'abcd'
     assert func('abcdef', 1) == 'bcd'
     assert func('abcdef', 1, 3) == 'bc'
-    with raises(TypeError, match='source'):
-        func()
+    error = raises(TypeError, func)
+    assert 'source' in str(error.value)
 
 
 def test_envwrap_method_positional_override(monkeypatch):
