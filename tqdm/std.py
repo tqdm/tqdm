@@ -343,6 +343,8 @@ class tqdm(Comparable):
     lock_args  : tuple, optional
         Passed to `refresh` for intermediate output
         (initialisation, iterating, and updating).
+    lock  : lock, optional
+        Lock to use for the progress bar instead of creating a new one.
     nrows  : int, optional
         The screen height. If specified, hides nested bars outside this
         bound. If unspecified, attempts to use environment height.
@@ -662,8 +664,12 @@ class tqdm(Comparable):
                    f'{n_fmt}{unit} [{elapsed_str}, {rate_fmt}{postfix}]')
             return disp_trim(res, ncols) if ncols else res
 
-    def __new__(cls, *_, **__):
+    def __new__(cls, *_, lock=None, **__):
         instance = object.__new__(cls)
+        if lock is not None:
+            if not hasattr(lock, 'acquire'):
+                lock = getattr(lock, '_lock', lock)
+            cls.set_lock(lock)
         with cls.get_lock():  # also constructs lock if non-existent
             cls._instances.add(instance)
             # create monitoring thread
@@ -964,8 +970,12 @@ class tqdm(Comparable):
                  disable=False, unit='it', unit_scale=False, dynamic_ncols=False, smoothing=0.3,
                  bar_format=None, initial=0, position=None, postfix=None, unit_divisor=1000,
                  write_bytes=False, lock_args=None, nrows=None, colour=None, delay=0.0, gui=False,
-                 **kwargs):
+                 lock=None, **kwargs):
         """see tqdm.tqdm for arguments"""
+        if lock is not None:
+            if not hasattr(lock, 'acquire'):
+                lock = getattr(lock, '_lock', lock)
+            self.set_lock(lock)
         if file is None:
             file = sys.stderr
 

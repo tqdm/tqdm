@@ -71,16 +71,34 @@ class _InterpreterLock:
 @contextmanager
 def ensure_lock(tqdm_class, lock_name="", lock=None):
     """get (create if necessary) and then restore `tqdm_class`'s lock"""
+    if tqdm_class is None:
+        if lock is not None:
+            if not hasattr(lock, 'acquire'):
+                lock = getattr(lock, '_lock', lock)
+            if lock_name:
+                lock = getattr(lock, lock_name, lock)
+        yield lock
+        return
+    if not isinstance(tqdm_class, type):
+        tqdm_class = type(tqdm_class)
     old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
     if lock is None:
-        lock = old_lock or tqdm_class.get_lock()  # maybe create a new lock
-    lock = getattr(lock, lock_name, lock)  # maybe subtype
+        lock = old_lock if old_lock is not None else tqdm_class.get_lock()
+    if not hasattr(lock, 'acquire'):
+        lock = getattr(lock, '_lock', lock)  # maybe unwrap
+    if lock_name:
+        lock = getattr(lock, lock_name, lock)  # maybe subtype
     tqdm_class.set_lock(lock)
-    yield lock
-    if old_lock is None:
-        del tqdm_class._lock
-    else:
-        tqdm_class.set_lock(old_lock)
+    try:
+        yield lock
+    finally:
+        if old_lock is None:
+            try:
+                del tqdm_class._lock
+            except AttributeError:
+                pass
+        else:
+            tqdm_class.set_lock(old_lock)
 
 
 def _get_interpreter_init(tqdm_class, lock_queue_id):
@@ -106,7 +124,7 @@ def _min_map_len(iterables):
 
 def _executor_map(
     PoolExecutor, fn, *iterables, max_workers=None, timeout=None, chunksize=1, lock_name="",
-    tqdm_class=tqdm_auto, smoothing=0.0, _lock=None, _initializer=None, _initargs=None,
+    tqdm_class=tqdm_auto, smoothing=0.0, lock=None, _lock=None, _initializer=None, _initargs=None,
     **tqdm_kwargs
 ):
     """
@@ -142,7 +160,8 @@ def _executor_map(
         if tqdm_kwargs['total'] > rough_max:
             tqdm_kwargs['miniters'] = rough_max
             dynamic_miniters = True
-    with ensure_lock(tqdm_class, lock_name=lock_name, lock=_lock) as lk:
+    with ensure_lock(
+            tqdm_class, lock_name=lock_name, lock=lock if lock is not None else _lock) as lk:
         # share lock in case workers are already using `tqdm`
         if _initializer is None:
             _initializer = tqdm_class.set_lock
