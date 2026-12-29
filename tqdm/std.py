@@ -410,6 +410,8 @@ class tqdm(Comparable):
         out  : str
             [H:]MM:SS
         """
+        if t != t or abs(t) == float('inf'):
+            return '?'
         sign = '-' if t < 0 else ''
         mins, s = divmod(abs(int(t)), 60)
         h, m = divmod(mins, 60)
