@@ -2,6 +2,7 @@
 Tests for `tqdm.contrib.itertools`.
 """
 import itertools as it
+from math import factorial
 
 from pytest import mark
 
@@ -55,6 +56,14 @@ def test_permutations(caperr):
 
     assert list(tit.permutations(no_len(a), total=120)) == list(it.permutations(no_len(a)))
     assert "120/120" in caperr()
+
+
+def test_permutations_large_total(caperr):
+    a = range(171)  # 171! exceeds the range of a float
+    with tit.permutations(a, mininterval=0) as bar:
+        assert list(it.islice(bar, 2)) == list(it.islice(it.permutations(a), 2))
+        assert bar.total == factorial(len(a))
+    assert "1it [" in caperr()
 
 
 def test_combinations(caperr):

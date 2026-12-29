@@ -531,7 +531,10 @@ class tqdm(Comparable):
         """
 
         # sanity check: total
-        if total and (n >= (total + 0.5) or total == float("inf")):
+        if isinstance(total, int) and abs(total) > sys.float_info.max:
+            # Avoid overflow in the tolerance check and ETA calculation (#2065).
+            total = None
+        elif total and (n >= (total + 0.5) or total == float("inf")):
             # allow float imprecision (#849) or inf (#651)
             total = None
 
