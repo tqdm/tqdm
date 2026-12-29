@@ -109,7 +109,8 @@ class tqdm_rich(std_tqdm):  # pragma: no cover
                 ",", RateColumn(unit=d['unit'], unit_scale=d['unit_scale'],
                                 unit_divisor=d['unit_divisor']), "]"
             )
-        options.setdefault('transient', not self.leave)
+        options.setdefault(
+            'transient', not (self.leave or (self.leave is None and self.pos == 0)))
         self._prog = Progress(*progress, **options)
         self._prog.__enter__()
         self._task_id = self._prog.add_task(self.desc or "", **d)

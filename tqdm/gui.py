@@ -98,7 +98,7 @@ class tqdm_gui(std_tqdm):  # pragma: no cover
         # Return to non-interactive mode
         if not self.wasion:
             self.plt.ioff()
-        if self.leave:
+        if self.leave or (self.leave is None and self.pos == 0):
             self.display()
         else:
             self.plt.close(self.fig)

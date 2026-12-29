@@ -275,7 +275,7 @@ class tqdm_notebook(std_tqdm):
         if self.total and self.n < self.total:
             self.disp(bar_style='danger', check_delay=False)
         else:
-            if self.leave:
+            if self.leave or (self.leave is None and self.pos == 0):
                 self.disp(bar_style='success', check_delay=False)
             else:
                 self.disp(close=True, check_delay=False)
