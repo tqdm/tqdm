@@ -257,6 +257,15 @@ def test_format_meter():
     assert format_meter(1, None, 12, ncols=0, bar_format="{desc}", prefix=long_desc) == long_desc
 
 
+def test_format_meter_large_total():
+    total = 2**52  # total + 0.5 rounds back to total
+    fmt = '{percentage:.0f}% {total_fmt}'
+    assert tqdm.format_meter(total, total, 1, bar_format=fmt) == f'100% {total}'
+    assert tqdm.format_meter(total + 1, total, 1, bar_format=fmt) == '0% ?'
+    assert tqdm.format_meter(1000.1, 1000, 1, bar_format=fmt) == '100% 1000'
+    assert tqdm.format_meter(1000.5, 1000, 1, bar_format=fmt) == '0% ?'
+
+
 def test_ANSI_escape_codes():
     ansi = {'BOLD': '\033[1m', 'RED': '\033[91m', 'END': '\033[0m'}
     desc_raw = '{BOLD}{RED}Colored{END} description'
