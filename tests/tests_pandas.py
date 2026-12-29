@@ -51,6 +51,13 @@ def test_pandas_series(caperr):
     assert err.count('100%') >= 2 and err.count('123/123') >= 2
 
 
+def test_pandas_progress_applymap(caperr):
+    tqdm.pandas(leave=True, ascii=True)
+    df = pd.DataFrame({'a': [1, 2], 'b': [3, 4]})
+    assert df.progress_applymap(lambda x: x * 2).equals(df * 2)
+    assert '4/4' in caperr()
+
+
 @mark.filterwarnings("ignore:DataFrame.applymap has been deprecated:FutureWarning")
 def test_pandas_data_frame(caperr):
     """Test pandas.DataFrame.progress_apply{,map}"""
