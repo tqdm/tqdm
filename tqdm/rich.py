@@ -127,7 +127,7 @@ class tqdm_rich(std_tqdm):  # pragma: no cover
     def display(self, *_, **__):
         if not hasattr(self, '_task_id'):
             return
-        self._prog.update(self._task_id, completed=self.n, description=self.desc)
+        self._prog.update(self._task_id, completed=self.n, total=self.total, description=self.desc)
 
     def reset(self, total=None):
         """
