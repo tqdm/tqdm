@@ -681,7 +681,7 @@ class tqdm(Comparable):
     @classmethod
     def _get_free_pos(cls, instance=None):
         """Skips specified instance."""
-        positions = {abs(inst.pos) for inst in cls._instances
+        positions = {abs(inst.pos) for inst in list(cls._instances)
                      if inst is not instance and hasattr(inst, "pos")}
         return min(set(range(len(positions) + 1)).difference(positions))
 
@@ -708,7 +708,7 @@ class tqdm(Comparable):
                 # find unfixed (`pos >= 0`) overflow (`pos >= nrows - 1`)
                 instances = list(filter(
                     lambda i: hasattr(i, "pos") and last <= i.pos,
-                    cls._instances))
+                    list(cls._instances)))
                 # set first found to current `pos`
                 if instances:
                     inst = min(instances, key=lambda i: i.pos)
