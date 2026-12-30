@@ -210,7 +210,7 @@ class tqdm_notebook(std_tqdm):
         display  : Whether to call `display(self.container)` immediately
             [default: True].
         """
-        # Setup default output
+        self.disp = lambda *_, **__: None\n        # Setup default output
         file_kwarg = kwargs.get('file', sys.stderr)
         if file_kwarg is sys.stderr or file_kwarg is None:
             kwargs['file'] = sys.stdout  # avoid the red block in IPython
