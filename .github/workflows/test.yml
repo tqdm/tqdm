@@ -26,6 +26,7 @@ jobs:
     - uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python }}
+        cache: pip
     - name: install
       run: |
         pip install 'tox>=4.43' tox-gh
@@ -52,7 +53,7 @@ jobs:
     runs-on: ubuntu-slim
     steps:
     - uses: actions/setup-python@v7
-      with: {python-version: '3.x'}
+      with: {python-version: '3.x', cache: 'pip'}
     - name: Coveralls Finished
       run: |
         pip install -U coveralls
@@ -76,7 +77,7 @@ jobs:
         fetch-depth: 0
         token: ${{ secrets.GH_TOKEN || github.token }}
     - uses: actions/setup-python@v7
-      with: {python-version: '3.x'}
+      with: {python-version: '3.x', cache: 'pip'}
     - name: Install
       run: |
         pip install -r .meta/requirements-build.txt
