@@ -79,6 +79,7 @@ def logging_redirect_tqdm(
                 tqdm_handler = _TqdmLoggingHandler(tqdm_class)
                 tqdm_handler.setFormatter(orig_handler.formatter)
                 tqdm_handler.stream = orig_handler.stream
+                tqdm_handler.setLevel(orig_handler.level)
                 for log_filter in orig_handler.filters:
                     tqdm_handler.addFilter(log_filter)
                 logger.handlers = [
