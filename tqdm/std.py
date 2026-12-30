@@ -1128,11 +1128,19 @@ class tqdm(Comparable):
             orig = self.iterable
         except AttributeError:
             raise TypeError("'tqdm' object is not reversible")
-        else:
-            self.iterable = reversed(self.iterable)
-            return self.__iter__()
-        finally:
-            self.iterable = orig
+        # fail early (not lazily upon first `next()`) for non-reversible iterables
+        iterable = reversed(orig)
+
+        def _reversed_iter():
+            # `__iter__` is a generator: its body (which reads `self.iterable`)
+            # only runs on first `next()`, so the swap must outlive this call
+            self.iterable = iterable
+            try:
+                yield from self.__iter__()
+            finally:
+                self.iterable = orig
+
+        return _reversed_iter()
 
     def __contains__(self, item):
         contains = getattr(self.iterable, '__contains__', None)
