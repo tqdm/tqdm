@@ -26,6 +26,15 @@ def test_env_disable(value, expected):
 @mark.slow
 @mark.parametrize('attr,value,expected', [
     ('ncols', '42', 42), ('total', '1e3', 1000.0), ('leave', 'off', False),
-    ('colour', 'red', 'red')])
+    ('colour', 'red', 'red'), ('ascii', '1', True), ('ascii', 'True', True),
+    ('unit_scale', '1000', 1000.0), ('initial', '0.5', 0.5),
+    ('unit_divisor', '1024.0', 1024.0), ('leave', 'None', None)])
 def test_env_types(attr, value, expected):
     assert repr(expected) == repr_getattr_tqdm(attr, **{f'TQDM_{attr}': value})
+
+
+@mark.slow
+def test_env_ascii_bar():
+    code = ("import os; os.environ['TQDM_ASCII'] = '1'; "
+            "from tqdm import tqdm; list(tqdm(range(3)))")
+    check_output([sys.executable, '-c', code], text=True, env=env_update({}))
