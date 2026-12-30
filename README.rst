@@ -80,6 +80,8 @@ OpenAI   `Sponsors <https://github.com/sponsors/tqdm>`__
 Installation
 ------------
 
+Online documentation is available at https://tqdm.github.io/.
+
 Latest PyPI stable release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
