@@ -1407,6 +1407,18 @@ class tqdm(Comparable):
         if refresh:
             self.refresh()
 
+    def _format_postfix(self):
+        postfix = OrderedDict(self._postfix_dict)
+        for key in postfix.keys():
+            value = postfix[key]() if callable(postfix[key]) else postfix[key]
+            if isinstance(value, Number):
+                postfix[key] = self.format_num(value)
+            elif not isinstance(value, str):
+                postfix[key] = str(value)
+            else:
+                postfix[key] = value
+        return ", ".join(key + "=" + postfix[key].strip() for key in postfix.keys())
+
     def set_postfix(self, ordered_dict=None, refresh=True, **kwargs):
         """
         Set/modify postfix (additional stats)
@@ -1423,18 +1435,8 @@ class tqdm(Comparable):
         postfix = OrderedDict([] if ordered_dict is None else ordered_dict)
         for key in sorted(kwargs.keys()):
             postfix[key] = kwargs[key]
-        # Preprocess stats according to datatype
-        for key in postfix.keys():
-            # Number: limit the length of the string
-            if isinstance(postfix[key], Number):
-                postfix[key] = self.format_num(postfix[key])
-            # Else for any other type, try to get the string conversion
-            elif not isinstance(postfix[key], str):
-                postfix[key] = str(postfix[key])
-            # Else if it's a string, don't need to preprocess anything
-        # Stitch together to get the final postfix
-        self.postfix = ', '.join(key + '=' + postfix[key].strip()
-                                 for key in postfix.keys())
+        self._postfix_dict = postfix
+        self.postfix = self._format_postfix()
         if refresh:
             self.refresh()
 
@@ -1459,6 +1461,8 @@ class tqdm(Comparable):
                 'n': self.n, 'total': self.total, 'elapsed': 0, 'unit': 'it'})
         if self.dynamic_ncols:
             self.ncols, self.nrows = self.dynamic_ncols(self.fp)
+        if hasattr(self, "_postfix_dict"): 
+            self.postfix = self._format_postfix()
         return {
             'n': self.n, 'total': self.total,
             'elapsed': self._time() - self.start_t if hasattr(self, 'start_t') else 0,
