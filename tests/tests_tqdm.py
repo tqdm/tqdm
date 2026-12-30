@@ -1566,6 +1566,36 @@ def test_reversed(caperr):
     assert '100%' in err
 
 
+@mark.parametrize("disable", [False, True])
+@mark.parametrize("iterable", [range(5), list(range(5)), tuple(range(5))])
+def test_reversed_order(caperr, iterable, disable):
+    """Test reversed() really yields items in reverse order."""
+    assert list(reversed(tqdm(iterable, disable=disable))) == [4, 3, 2, 1, 0]
+    assert next(reversed(trange(5, disable=disable))) == 4
+
+
+def test_reversed_restores_iterable(caperr):
+    """Test reversed() leaves the bar iterable untouched (also when abandoned early)."""
+    iterable = list(range(5))
+    with tqdm(iterable) as t:
+        assert list(reversed(t)) == [4, 3, 2, 1, 0]
+        assert t.iterable is iterable
+    with tqdm(iterable) as t:
+        it = reversed(t)
+        assert next(it) == 4
+        it.close()
+        assert t.iterable is iterable
+        assert list(t) == [0, 1, 2, 3, 4]
+
+
+def test_reversed_unsupported():
+    """Test reversed() fails immediately for non-reversible bars."""
+    with raises(TypeError):
+        reversed(tqdm(total=3, disable=True))
+    with raises(TypeError):
+        reversed(tqdm((i for i in range(3)), disable=True))
+
+
 def test_contains(caperr):
     """Test __contains__ doesn't iterate"""
     with tqdm(list(range(9))) as t:
