@@ -957,7 +957,10 @@ class tqdm(Comparable):
     # override defaults via env vars
     @envwrap("tqdm", is_method=True, types={'total': float, 'ncols': int, 'miniters': float,
                                             'disable': Optional[bool],
-                                            'position': int, 'nrows': int})
+                                            'position': int, 'nrows': int,
+                                            'ascii': Optional[bool], 'unit_scale': float,
+                                            'initial': float, 'unit_divisor': float,
+                                            'leave': Optional[bool]})
     def __init__(self, iterable=None, desc=None, total=None, leave=True, file=None,
                  ncols=None, mininterval=0.1, maxinterval=10.0, miniters=None,
                  ascii=None,  # pylint: disable=redefined-builtin
