@@ -77,7 +77,7 @@ class TqdmHBox(HBox):
         d = pbar.format_dict
         if pretty is not None:
             d["ascii"] = not pretty
-        return d
+        if isinstance(d.get(\"ncols\"), str):\n            d[\"ncols\"] = None\n        return d
 
     def __repr__(self, pretty=False):
         pbar = getattr(self, 'pbar', None)
