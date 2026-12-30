@@ -38,7 +38,7 @@ class tqdm_asyncio(std_tqdm):
                 self.iterable_iterator = iter(iterable)
                 self.iterable_next = self.iterable_iterator.__next__
 
-    def __aiter__(self):
+    def __iter__(self):\n        return super().__iter__()\n\n    def __aiter__(self):
         return self
 
     async def __anext__(self):
