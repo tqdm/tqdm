@@ -49,7 +49,7 @@ class DiscordIO(MonoWorker):
             res = req.json()
             req.raise_for_status()
         except Exception as e:
-            if req.status_code == 429:
+            if 'req' in locals() and req.status_code == 429:
                 warn("Creation rate limit: try increasing `mininterval`.",
                      TqdmWarning, stacklevel=2)
             else:
