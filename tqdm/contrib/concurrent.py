@@ -4,6 +4,7 @@ Thin wrappers around `concurrent.futures`.
 import sys
 from contextlib import contextmanager
 from operator import length_hint
+from threading import Lock
 
 from ..auto import tqdm as tqdm_auto
 from ..std import TqdmWarning
@@ -68,19 +69,46 @@ class _InterpreterLock:
         self.release()
 
 
+_LOCK_STATE_MUTEX = Lock()
+_LOCK_STATES = {}
+
+
 @contextmanager
 def ensure_lock(tqdm_class, lock_name="", lock=None):
     """get (create if necessary) and then restore `tqdm_class`'s lock"""
-    old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
-    if lock is None:
-        lock = old_lock or tqdm_class.get_lock()  # maybe create a new lock
-    lock = getattr(lock, lock_name, lock)  # maybe subtype
-    tqdm_class.set_lock(lock)
-    yield lock
-    if old_lock is None:
-        del tqdm_class._lock
-    else:
-        tqdm_class.set_lock(old_lock)
+    entry = object()
+    with _LOCK_STATE_MUTEX:
+        state = _LOCK_STATES.get(tqdm_class)
+        if state is None:
+            base_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
+            stack = []
+            _LOCK_STATES[tqdm_class] = (base_lock, stack)
+        else:
+            base_lock, stack = state
+        current_lock = stack[-1][1] if stack else base_lock
+        if lock is None:
+            lock = current_lock or tqdm_class.get_lock()  # maybe create a new lock
+        lock = getattr(lock, lock_name, lock)  # maybe subtype
+        stack.append((entry, lock))
+        tqdm_class.set_lock(lock)
+    try:
+        yield lock
+    finally:
+        with _LOCK_STATE_MUTEX:
+            base_lock, stack = _LOCK_STATES[tqdm_class]
+            for i in range(len(stack) - 1, -1, -1):
+                if stack[i][0] is entry:
+                    stack.pop(i)
+                    break
+            if stack:
+                tqdm_class.set_lock(stack[-1][1])
+            else:
+                del _LOCK_STATES[tqdm_class]
+                if base_lock is None:
+                    if hasattr(tqdm_class, '_lock'):
+                        del tqdm_class._lock
+                else:
+                    tqdm_class.set_lock(base_lock)
 
 
 def _get_interpreter_init(tqdm_class, lock_queue_id):

@@ -1,10 +1,11 @@
 import sys
+import threading
 
-from pytest import mark, skip, warns
+from pytest import mark, raises, skip, warns
 
 from tqdm import TqdmWarning
 from tqdm.contrib import concurrent
-from tqdm.contrib.concurrent import interpreter_map, process_map, thread_map
+from tqdm.contrib.concurrent import ensure_lock, interpreter_map, process_map, thread_map
 
 
 def dummy_func(x):
@@ -96,3 +97,101 @@ def test_chunksize_warning(iterables, should_warn, monkeypatch):
             process_map(dummy_func, *iterables)
     else:
         process_map(dummy_func, *iterables)
+
+
+def test_ensure_lock_overlapping_threads():
+    """Overlapping ensure_lock contexts restore the active/base lock safely."""
+    class DummyTqdm:
+        _lock = threading.RLock()
+
+        @classmethod
+        def get_lock(cls):
+            return cls._lock
+
+        @classmethod
+        def set_lock(cls, lock):
+            cls._lock = lock
+
+    original = DummyTqdm._lock
+    lock_a = threading.RLock()
+    lock_b = threading.RLock()
+    a_entered = threading.Event()
+    b_entered = threading.Event()
+    a_restored = threading.Event()
+    results = {}
+
+    def thread_a():
+        with ensure_lock(DummyTqdm, lock=lock_a) as yielded:
+            results['a_yielded'] = yielded
+            a_entered.set()
+            assert b_entered.wait(5)
+        a_restored.set()
+
+    def thread_b():
+        assert a_entered.wait(5)
+        with ensure_lock(DummyTqdm, lock=lock_b) as yielded:
+            results['b_yielded'] = yielded
+            b_entered.set()
+            assert a_restored.wait(5)
+            results['during_b'] = DummyTqdm._lock
+        results['after_b'] = DummyTqdm._lock
+
+    ta = threading.Thread(target=thread_a)
+    tb = threading.Thread(target=thread_b)
+    ta.start()
+    tb.start()
+    ta.join()
+    tb.join()
+
+    assert results['a_yielded'] is lock_a
+    assert results['b_yielded'] is lock_b
+    assert results['during_b'] is lock_b
+    assert results['after_b'] is original
+    assert DummyTqdm not in concurrent._LOCK_STATES
+
+
+def test_ensure_lock_restores_on_exception():
+    class DummyTqdm:
+        _lock = threading.RLock()
+
+        @classmethod
+        def get_lock(cls):
+            return cls._lock
+
+        @classmethod
+        def set_lock(cls, lock):
+            cls._lock = lock
+
+    original = DummyTqdm._lock
+    temp = threading.RLock()
+    with raises(RuntimeError, match="boom"):
+        with ensure_lock(DummyTqdm, lock=temp):
+            assert DummyTqdm._lock is temp
+            raise RuntimeError("boom")
+
+    assert DummyTqdm._lock is original
+    assert DummyTqdm not in concurrent._LOCK_STATES
+
+
+def test_ensure_lock_nested_without_initial_lock():
+    class DummyTqdm:
+        @classmethod
+        def get_lock(cls):
+            if not hasattr(cls, '_lock'):
+                cls._lock = threading.RLock()
+            return cls._lock
+
+        @classmethod
+        def set_lock(cls, lock):
+            cls._lock = lock
+
+    lock_a = threading.RLock()
+    lock_b = threading.RLock()
+    with ensure_lock(DummyTqdm, lock=lock_a):
+        assert DummyTqdm._lock is lock_a
+        with ensure_lock(DummyTqdm, lock=lock_b):
+            assert DummyTqdm._lock is lock_b
+        assert DummyTqdm._lock is lock_a
+
+    assert not hasattr(DummyTqdm, '_lock')
+    assert DummyTqdm not in concurrent._LOCK_STATES
