@@ -30,7 +30,8 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
 
     # TODO: @classmethod: write()?
 
-    def __init__(self, *args, grab=False, tk_parent=None, cancel_callback=None, **kwargs):
+    def __init__(self, *args, grab=False, tk_parent=None, cancel_callback=None,
+                 geometry=None, **kwargs):
         """
         This class accepts the following parameters *in addition* to
         the parameters accepted by `tqdm`.
@@ -44,6 +45,9 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
         cancel_callback  : Callable, optional
             Create a cancel button and set `cancel_callback` to be called
             when the cancel or window close button is clicked.
+        geometry  : str, optional
+            Tk geometry for the progress window, e.g. `+50+60` for position
+            only or `500x120+50+60` for size and position.
         """
         kwargs['gui'] = True
         # convert disable = None to False
@@ -67,6 +71,14 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
                 self._tk_window = tkinter.Toplevel()
         else:
             self._tk_window = tkinter.Toplevel(tk_parent)
+
+        if geometry is not None:
+            try:
+                self._tk_window.geometry(geometry)
+            except tkinter.TclError:
+                self._tk_window.destroy()
+                super().close()
+                raise
 
         warn("GUI is experimental/alpha", TqdmExperimentalWarning, stacklevel=2)
         self._tk_dispatching = self._tk_dispatching_helper()
