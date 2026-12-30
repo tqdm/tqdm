@@ -305,8 +305,10 @@ Options:
                         write(i)
                         callback(i)
             else:
-                for i in tqdm(stdin, **tqdm_args):
-                    write(i)
+                with tqdm(stdin, **tqdm_args) as t:
+                    t.refresh()
+                    for i in t:
+                        write(i)
         else:
             log.debug(tqdm_args)
             with tqdm(**tqdm_args) as t:
