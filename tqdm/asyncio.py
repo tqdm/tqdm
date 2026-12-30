@@ -65,7 +65,10 @@ class tqdm_asyncio(std_tqdm):
         Wrapper for `asyncio.as_completed`.
         """
         if total is None:
-            total = len(fs)
+            try:
+                total = len(fs)
+            except TypeError:
+                total = None
         if loop is not None:
             warn("asyncio `loop=...` unsupported in python>=3.10",
                  TqdmDeprecationWarning, stacklevel=2)
