@@ -176,8 +176,8 @@ def main(fp=sys.stderr, argv=None):
     else:
         # argv.pop(log_idx)
         # logLevel = argv.pop(log_idx)
-        logLevel = argv[log_idx + 1]
-    logging.basicConfig(level=getattr(logging, logLevel),
+        logLevel = argv[log_idx + 1] if log_idx + 1 < len(argv) else 'INFO'
+    logging.basicConfig(level=getattr(logging, logLevel.upper(), logging.INFO),
                         format="%(levelname)s:%(module)s:%(lineno)d:%(message)s")
 
     # py<3.13 doesn't dedent docstrings
