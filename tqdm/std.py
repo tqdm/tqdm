@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from numbers import Number
 from time import time
+from types import GenericAlias
 from typing import Optional
 from warnings import warn
 from weakref import WeakSet
@@ -364,6 +365,7 @@ class tqdm(Comparable):
     monitor_interval = 10  # set to 0 to disable the thread
     monitor = None
     _instances = WeakSet()
+    __class_getitem__ = classmethod(GenericAlias)
 
     @staticmethod
     def format_sizeof(num, suffix='', divisor=1000):

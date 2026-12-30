@@ -4,6 +4,7 @@ import re
 import sys
 from importlib import import_module
 from io import BytesIO, IOBase
+from typing import NoReturn, get_args, get_origin, get_type_hints
 
 from pytest import importorskip, mark, raises, warns
 
@@ -346,6 +347,24 @@ def test_write_bytes(monkeypatch):
     monkeypatch.setattr(sys, 'stderr', WriteTypeChecker(expected_type=str))
     for _ in tqdm(range(3), write_bytes=False):
         pass
+
+
+def test_generic_annotation():
+    def process(pbar: tqdm[NoReturn]):
+        pass
+
+    annotation = get_type_hints(process)['pbar']
+    assert get_origin(annotation) is tqdm
+    assert get_args(annotation) == (NoReturn,)
+
+
+def test_generic_subclass():
+    class CustomTqdm(tqdm):
+        pass
+
+    bar = CustomTqdm[int](range(3), disable=True)
+    assert isinstance(bar, CustomTqdm)
+    assert list(bar) == [0, 1, 2]
 
 
 def test_iterate_over_csv_rows(tmp_file):
