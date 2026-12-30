@@ -1125,14 +1125,19 @@ class tqdm(Comparable):
 
     def __reversed__(self):
         try:
-            orig = self.iterable
+            iterable = reversed(self.iterable)
         except AttributeError:
             raise TypeError("'tqdm' object is not reversible")
-        else:
-            self.iterable = reversed(self.iterable)
-            return self.__iter__()
-        finally:
-            self.iterable = orig
+
+        def gen():
+            orig = self.iterable
+            self.iterable = iterable
+            try:
+                yield from self.__iter__()
+            finally:
+                self.iterable = orig
+
+        return gen()
 
     def __contains__(self, item):
         contains = getattr(self.iterable, '__contains__', None)
