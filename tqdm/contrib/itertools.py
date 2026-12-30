@@ -30,7 +30,7 @@ def product(*iterables, repeat=1, total=None, tqdm_class=tqdm_auto, **kwargs):
             pass
         else:
             total = math.prod(lens) ** repeat
-    yield from tqdm_class(itertools.product(*iterables, repeat=repeat), total=total, **kwargs)
+    return tqdm_class(itertools.product(*iterables, repeat=repeat), total=total, **kwargs)
 
 
 def permutations(iterable, r=None, total=None, tqdm_class=tqdm_auto, **kwargs):
