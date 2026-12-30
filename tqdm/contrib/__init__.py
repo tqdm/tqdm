@@ -20,9 +20,7 @@ class DummyTqdmFile(ObjectWrapper):
         super().__init__(wrapped)
         self._buf = []
 
-    def write(self, x, nolock=False):
-        nl = b"\n" if isinstance(x, bytes) else "\n"
-        pre, sep, post = x.rpartition(nl)
+    def write(self, x, nolock=False):\n        if isinstance(x, bytes):\n            x = x.decode(getattr(self._wrapped, "encoding", None) or "utf-8", errors="replace")\n        nl = "\\n"\n        pre, sep, post = x.rpartition(nl)
         if sep:
             blank = type(nl)()
             tqdm.write(blank.join(self._buf + [pre, sep]),
