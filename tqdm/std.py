@@ -866,7 +866,7 @@ class tqdm(Comparable):
                 """
 
                 # Precompute total iterations
-                total = tqdm_kwargs.pop("total", getattr(df, 'ngroups', None))
+                total = tqdm_kwargs.get("total", getattr(df, 'ngroups', None))
                 if total is None:  # not grouped
                     if df_function == 'applymap':
                         total = df.size
@@ -881,7 +881,7 @@ class tqdm(Comparable):
                         elif axis == 'columns':
                             axis = 1
                         # when axis=0, total is shape[axis1]
-                        total = df.size // df.shape[axis]
+                        total = df.size // df.shape[axis] if df.shape[axis] else 0
 
                 # Init bar
                 if deprecated_t[0] is not None:
