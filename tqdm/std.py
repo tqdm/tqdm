@@ -436,6 +436,8 @@ class tqdm(Comparable):
 
     @staticmethod
     def status_printer(file):
+        if file is None:
+            return lambda s: None
         """
         Manage the printing and in-place updating of a line of characters.
         Note that if the string is longer than a line, then in-place
