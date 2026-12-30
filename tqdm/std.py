@@ -11,8 +11,8 @@ import sys
 from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from numbers import Number
 from math import isfinite
+from numbers import Number
 from time import time
 from typing import Optional
 from warnings import warn
