@@ -12,6 +12,7 @@ from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from numbers import Number
+from math import isfinite
 from time import time
 from typing import Optional
 from warnings import warn
@@ -410,6 +411,8 @@ class tqdm(Comparable):
         out  : str
             [H:]MM:SS
         """
+        if not isfinite(t):
+            return '?'
         sign = '-' if t < 0 else ''
         mins, s = divmod(abs(int(t)), 60)
         h, m = divmod(mins, 60)
