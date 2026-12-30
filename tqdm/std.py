@@ -1461,7 +1461,7 @@ class tqdm(Comparable):
                 'n': self.n, 'total': self.total, 'elapsed': 0, 'unit': 'it'})
         if self.dynamic_ncols:
             self.ncols, self.nrows = self.dynamic_ncols(self.fp)
-        if hasattr(self, "_postfix_dict"): 
+        if hasattr(self, "_postfix_dict"):
             self.postfix = self._format_postfix()
         return {
             'n': self.n, 'total': self.total,
