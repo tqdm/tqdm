@@ -1579,3 +1579,10 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+@mark.parametrize('elapsed,expected', [
+    (60, '1min/it'), (81, '1.35min/it'), (3600, '1h/it'), (129600, '1.5d/it')])
+def test_scaled_inverse_rate(elapsed, expected):
+    result = tqdm.format_meter(1, 2, elapsed, unit_scale=True, bar_format='{rate_inv_fmt}')
+    assert result == expected

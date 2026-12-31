@@ -416,6 +416,15 @@ class tqdm(Comparable):
         return f'{sign}{h:d}:{m:02d}:{s:02d}' if h else f'{sign}{m:02d}:{s:02d}'
 
     @staticmethod
+    def _format_inverse_rate(seconds):
+        """Scale seconds per unit using time intervals instead of SI prefixes."""
+        for divisor, unit in ((60, 's'), (60, 'min'), (24, 'h')):
+            if abs(seconds) < divisor:
+                return f'{seconds:.3g}{unit}'
+            seconds /= divisor
+        return f'{seconds:.3g}d'
+
+    @staticmethod
     def format_num(n):
         """
         Intelligent scientific notation (.3g).
@@ -555,8 +564,8 @@ class tqdm(Comparable):
         rate_noinv_fmt = ((format_sizeof(rate) if unit_scale else f'{rate:5.2f}')
                           if rate else '?') + unit + '/s'
         rate_inv_fmt = (
-            (format_sizeof(inv_rate) if unit_scale else f'{inv_rate:5.2f}')
-            if inv_rate else '?') + 's/' + unit
+            (tqdm._format_inverse_rate(inv_rate) if unit_scale else f'{inv_rate:5.2f}s')
+            if inv_rate else '?s') + '/' + unit
         rate_fmt = rate_inv_fmt if inv_rate and inv_rate > 1 else rate_noinv_fmt
 
         if unit_scale:
