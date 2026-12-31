@@ -158,7 +158,8 @@ class tqdm_notebook(std_tqdm):
         ltext, pbar, rtext = self.container.children
         pbar.value = self.n
 
-        if msg:
+        # An empty formatted label clears stale text. Closing keeps the last labels.
+        if msg or not close:
             msg = msg.replace(' ', '\u2007')  # fix html space padding
             # html escape special characters (like '&')
             if '<bar/>' in msg:
@@ -166,11 +167,8 @@ class tqdm_notebook(std_tqdm):
             else:
                 left, right = '', escape(msg)
 
-            # Update description
             ltext.value = left
-            # never clear the bar (signal: msg='')
-            if right:
-                rtext.value = right
+            rtext.value = right
 
         # Change bar style
         if bar_style:
