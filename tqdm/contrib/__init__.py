@@ -3,6 +3,7 @@ Thin wrappers around common functions.
 
 Subpackages contain potentially unstable extensions.
 """
+from io import TextIOBase
 from warnings import warn
 
 from ..auto import tqdm as tqdm_auto
@@ -20,7 +21,11 @@ class DummyTqdmFile(ObjectWrapper):
         super().__init__(wrapped)
         self._buf = []
 
-    def write(self, x, nolock=False):\n        if isinstance(x, bytes):\n            x = x.decode(getattr(self._wrapped, "encoding", None) or "utf-8", errors="replace")\n        nl = "\\n"\n        pre, sep, post = x.rpartition(nl)
+    def write(self, x, nolock=False):
+        if isinstance(x, bytes) and isinstance(self._wrapped, TextIOBase):
+            x = x.decode(self._wrapped.encoding or 'utf-8', errors='replace')
+        nl = b"\n" if isinstance(x, bytes) else "\n"
+        pre, sep, post = x.rpartition(nl)
         if sep:
             blank = type(nl)()
             tqdm.write(blank.join(self._buf + [pre, sep]),

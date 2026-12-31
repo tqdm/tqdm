@@ -1579,3 +1579,14 @@ def test_contains(caperr):
 def test_write_stdout_none(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     tqdm.write("should do nothing")
+
+
+def test_file_redirection_bytes(tmp_file):
+    dummy = DummyTqdmFile(tmp_file)
+    dummy.write(b'hello ')
+    dummy.write('world\n')
+    assert tmp_file.getvalue() == 'hello world\n'
+    binary = BytesIO()
+    stream = DummyTqdmFile(binary)
+    stream.write(b'\xff\n')
+    assert binary.getvalue() == b'\xff\n'
