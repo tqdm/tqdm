@@ -166,3 +166,7 @@ async def test_async_iterable(caperr):
     assert result == list(range(9))
     err = caperr()
     assert '9it' in err
+
+
+def test_enumerate_sync_iterable():
+    assert list(enumerate(tqdm(['a', 'b'], disable=True))) == [(0, 'a'), (1, 'b')]
