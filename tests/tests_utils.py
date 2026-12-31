@@ -134,3 +134,18 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+def test_envwrap_runtime_updates(monkeypatch):
+    @envwrap('func')
+    def func(limit=1):
+        return limit
+
+    monkeypatch.setenv('FUNC_LIMIT', '2')
+    assert func() == 2
+    monkeypatch.setenv('FUNC_LIMIT', '3')
+    assert func() == 3
+    assert func(4) == 4
+    assert func(limit=5) == 5
+    monkeypatch.delenv('FUNC_LIMIT')
+    assert func() == 1

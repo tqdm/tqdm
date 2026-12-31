@@ -108,6 +108,7 @@ def envwrap(name, app="", types=None, is_method=False):
         return part(call)
     return wrap
 
+
 try:
     from envwrap import envwrap  # noqa: F401, F811, pylint: disable=unused-import
 except ModuleNotFoundError:
