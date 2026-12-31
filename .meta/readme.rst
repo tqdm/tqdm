@@ -416,6 +416,11 @@ Returns
       def write(cls, s, file=sys.stdout, end="\n"):
           """{DOC_tqdm.tqdm.write}"""
 
+      @staticmethod
+      @contextmanager
+      def suppress():
+          """{DOC_tqdm.tqdm.suppress}"""
+
       @property
       def format_dict(self):
           """{DOC_tqdm.tqdm.format_dict}"""
@@ -609,6 +614,21 @@ Nested progress bars
         for j in trange(5, desc='2nd loop'):
             for k in trange(50, desc='3rd loop', leave=False):
                 sleep(0.01)
+
+To keep the outer bar visible while a library creates its own progress
+bars, use ``tqdm.suppress()`` around the library call:
+
+.. code:: python
+
+    from tqdm import tqdm
+
+    for batch in tqdm(batches):
+        with tqdm.suppress():
+            process(batch)
+
+New bars in this context are disabled even if the library passes
+``disable=False``. Existing bars and ``tqdm.write()`` still work.
+Asyncio tasks created inside the block inherit suppression.
 
 For manual control over positioning (e.g. for multi-processing use),
 you may specify ``position=n`` where ``n=0`` for the outermost bar,

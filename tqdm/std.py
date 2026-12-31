@@ -10,6 +10,7 @@ Usage:
 import sys
 from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from numbers import Number
 from time import time
@@ -28,6 +29,8 @@ __all__ = ['tqdm', 'trange',
            'TqdmTypeError', 'TqdmKeyError', 'TqdmWarning',
            'TqdmExperimentalWarning', 'TqdmDeprecationWarning',
            'TqdmMonitorWarning']
+
+_suppress = ContextVar('tqdm_suppress', default=False)
 
 
 class TqdmTypeError(TypeError):
@@ -726,6 +729,19 @@ class tqdm(Comparable):
             fp.write(s)
             fp.write(end)
 
+    @staticmethod
+    @contextmanager
+    def suppress():
+        """
+        Disable new bars in this context, even with `disable=False`.
+        Existing bars and `tqdm.write()` are unaffected.
+        """
+        token = _suppress.set(True)
+        try:
+            yield
+        finally:
+            _suppress.reset(token)
+
     @classmethod
     @contextmanager
     def external_write_mode(cls, file=None, nolock=False):
@@ -977,7 +993,9 @@ class tqdm(Comparable):
 
         file = DisableOnWriteError(file, tqdm_instance=self)
 
-        if disable is None and hasattr(file, 'isatty'):
+        if _suppress.get() and not kwargs:  # preserve unknown argument errors
+            disable = True
+        elif disable is None and hasattr(file, 'isatty'):
             disable = not file.isatty()
 
         if total is None and iterable is not None:
