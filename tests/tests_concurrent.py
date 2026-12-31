@@ -41,11 +41,11 @@ def test_concurrent_map_unknown_len(mapper, caperr):
 
 
 def test_thread_map_cancelled_futures(monkeypatch, caperr):
-    from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError
+    from concurrent import futures
 
     # Keep every task queued so map() cancels them all on timeout.
-    monkeypatch.setattr(ThreadPoolExecutor, 'submit', lambda *args: Future())
-    with raises(TimeoutError):
+    monkeypatch.setattr(futures.ThreadPoolExecutor, 'submit', lambda *args: futures.Future())
+    with raises(futures.TimeoutError):
         thread_map(dummy_func, range(3), timeout=0)
     assert '0/3' in caperr().split('\r')[-1]
 
