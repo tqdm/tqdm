@@ -1,6 +1,6 @@
 import sys
 
-from pytest import mark, skip, warns
+from pytest import mark, raises, skip, warns
 
 from tqdm import TqdmWarning
 from tqdm.contrib import concurrent
@@ -9,6 +9,29 @@ from tqdm.contrib.concurrent import interpreter_map, process_map, thread_map
 
 def dummy_func(x):
     return x + 1
+
+
+@mark.parametrize("has_old_lock", [False, True])
+def test_ensure_lock_restores_on_exception(has_old_lock):
+    class Bar:
+        @classmethod
+        def set_lock(cls, lock):
+            cls._lock = lock
+
+    original_lock = object()
+    temporary_lock = object()
+    if has_old_lock:
+        Bar.set_lock(original_lock)
+
+    with raises(RuntimeError, match="worker failed"):
+        with concurrent.ensure_lock(Bar, lock=temporary_lock) as lock:
+            assert lock is Bar._lock is temporary_lock
+            raise RuntimeError("worker failed")
+
+    if has_old_lock:
+        assert Bar._lock is original_lock
+    else:
+        assert not hasattr(Bar, '_lock')
 
 
 def test_min_map_len():
