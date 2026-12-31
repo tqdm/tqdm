@@ -1,6 +1,6 @@
 import sys
 
-from pytest import mark, skip, warns
+from pytest import mark, raises, skip, warns
 
 from tqdm import TqdmWarning
 from tqdm.contrib import concurrent
@@ -38,6 +38,16 @@ def test_concurrent_map_unknown_len(mapper, caperr):
         skip(str(err))
     err = caperr()
     assert '9it [' in err
+
+
+def test_thread_map_cancelled_futures(monkeypatch, caperr):
+    from concurrent import futures
+
+    # Keep every task queued so map() cancels them all on timeout.
+    monkeypatch.setattr(futures.ThreadPoolExecutor, 'submit', lambda *args: futures.Future())
+    with raises(futures.TimeoutError):
+        thread_map(dummy_func, range(3), timeout=0)
+    assert '0/3' in caperr().split('\r')[-1]
 
 
 def check_lock(args):
