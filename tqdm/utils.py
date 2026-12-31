@@ -71,36 +71,35 @@ def envwrap(name, app="", types=None, is_method=False):
         name = name[:-1]
         warn("Trailing underscore in `name` is automatic", DeprecationWarning, stacklevel=2)
     prefixes = (name, f"{name}_{app}") if app else (name,)
-    env_overrides = {}
-    for prefix in prefixes:
-        prefix = prefix.upper() + "_"
-        i = len(prefix)
-        env_overrides.update(
-            (k[i:].lower(), v) for k, v in os.environ.items() if k.startswith(prefix))
     part = partialmethod if is_method else partial
 
     def wrap(func):
         params = signature(func).parameters
-        # ignore unknown env vars
-        overrides = {k: v for k, v in env_overrides.items() if k in params}
-        # infer overrides' `type`s
-        for k, v in overrides.items():
-            for typ in _candidate_types(k, params, types):
-                try:
-                    overrides[k] = _cast(v, typ)
-                except Exception:  # nosec B110
-                    pass
-                else:
-                    break
-            # else keep unconverted (`str`)
         positional = tuple(
             p.name for p in params.values()
             if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD))
-        if overrides.keys().isdisjoint(positional):
-            return part(func, **overrides)
+
+        def get_overrides():
+            env_overrides = {}
+            for prefix in prefixes:
+                prefix = prefix.upper() + "_"
+                i = len(prefix)
+                env_overrides.update(
+                    (k[i:].lower(), v) for k, v in os.environ.items() if k.startswith(prefix))
+            overrides = {k: v for k, v in env_overrides.items() if k in params}
+            for k, v in overrides.items():
+                for typ in _candidate_types(k, params, types):
+                    try:
+                        overrides[k] = _cast(v, typ)
+                    except Exception:  # nosec B110
+                        pass
+                    else:
+                        break
+            return overrides
 
         @wraps(func)
         def call(*args, **kwargs):
+            overrides = get_overrides()
             supplied = positional[:len(args)]
             defaults = {k: v for k, v in overrides.items() if k not in supplied}
             defaults.update(kwargs)
