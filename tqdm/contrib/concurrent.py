@@ -154,9 +154,13 @@ def _executor_map(
                     pbar.dynamic_miniters = True
                 orisubmit = ex.submit
 
+                def on_done(future):
+                    if not future.cancelled():
+                        pbar.update()
+
                 def patchsubmit(*args, **kwargs):
                     fut = orisubmit(*args, **kwargs)
-                    fut.add_done_callback(lambda _: pbar.update())
+                    fut.add_done_callback(on_done)
                     return fut
                 ex.submit = patchsubmit
                 return list(ex.map(
