@@ -29,6 +29,21 @@ async def acount(*args, **kwargs):
 
 
 @mark.asyncio
+async def test_suppress(caperr):
+    async def run(desc):
+        return [i async for i in trange(2, desc=desc)]
+
+    sibling = asyncio.create_task(run('visible'))
+    with tqdm_asyncio.suppress():
+        assert await sibling == [0, 1]
+        child = asyncio.create_task(run('hidden'))
+    assert await child == [0, 1]
+    err = caperr()
+    assert 'visible' in err
+    assert 'hidden' not in err
+
+
+@mark.asyncio
 async def test_break():
     pbar = tqdm(count())
     async for _ in pbar:

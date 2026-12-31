@@ -7,7 +7,7 @@ from io import BytesIO, IOBase
 
 from pytest import importorskip, mark, raises, warns
 
-from tqdm import TqdmDeprecationWarning, TqdmWarning, tqdm, trange
+from tqdm import TqdmDeprecationWarning, TqdmKeyError, TqdmWarning, tqdm, trange
 from tqdm.contrib import DummyTqdmFile
 from tqdm.std import EMA, Bar
 
@@ -695,6 +695,35 @@ def test_disable(caperr):
     progressbar.update(3)
     progressbar.close()
     assert not caperr()
+
+
+def test_suppress(tmp_file, tmp_file2):
+    with tqdm(total=1, file=tmp_file) as outer:
+        with tqdm.suppress():
+            assert list(trange(3, file=tmp_file2)) == [0, 1, 2]
+            tqdm.write('message', file=tmp_file2)
+            outer.update()
+    assert '1/1' in tmp_file.getvalue()
+    assert tmp_file2.getvalue() == 'message\n'
+    assert list(trange(1, file=tmp_file2)) == [0]
+    assert '1/1' in tmp_file2.getvalue()
+
+
+def test_suppress_nested_exception(caperr):
+    with raises(RuntimeError, match='stop'), tqdm.suppress():
+        with tqdm.suppress():
+            assert list(trange(1)) == [0]
+        with tqdm(total=1, disable=False) as bar:
+            bar.update()
+        raise RuntimeError('stop')
+    assert not caperr()
+    assert list(trange(1)) == [0]
+    assert '1/1' in caperr()
+
+
+def test_suppress_unknown_argument():
+    with tqdm.suppress(), raises(TqdmKeyError, match='unknown_option'):
+        tqdm(unknown_option=True)
 
 
 def test_infinite_total():
