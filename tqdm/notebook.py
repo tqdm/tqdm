@@ -210,6 +210,8 @@ class tqdm_notebook(std_tqdm):
         display  : Whether to call `display(self.container)` immediately
             [default: True].
         """
+        # close() can run even if widget construction fails.
+        self.disp = lambda *_, **__: None
         # Setup default output
         file_kwarg = kwargs.get('file', sys.stderr)
         if file_kwarg is sys.stderr or file_kwarg is None:
@@ -221,7 +223,6 @@ class tqdm_notebook(std_tqdm):
         kwargs['disable'] = bool(kwargs.get('disable', False))
         super().__init__(*args, **kwargs)
         if self.disable or not kwargs['gui']:
-            self.disp = lambda *_, **__: None
             return
 
         # Get bar width
