@@ -612,6 +612,14 @@ Returns
       def write(cls, s, file=sys.stdout, end="\n"):
           """Print a message via tqdm (without overlap with bars)."""
 
+      @staticmethod
+      @contextmanager
+      def suppress():
+          """
+          Disable new bars in this context, even with `disable=False`.
+          Existing bars and `tqdm.write()` are unaffected.
+          """
+
       @property
       def format_dict(self):
           """Public API for read-only member access."""
@@ -826,6 +834,21 @@ Nested progress bars
         for j in trange(5, desc='2nd loop'):
             for k in trange(50, desc='3rd loop', leave=False):
                 sleep(0.01)
+
+To keep the outer bar visible while a library creates its own progress
+bars, use ``tqdm.suppress()`` around the library call:
+
+.. code:: python
+
+    from tqdm import tqdm
+
+    for batch in tqdm(batches):
+        with tqdm.suppress():
+            process(batch)
+
+New bars in this context are disabled even if the library passes
+``disable=False``. Existing bars and ``tqdm.write()`` still work.
+Asyncio tasks created inside the block inherit suppression.
 
 For manual control over positioning (e.g. for multi-processing use),
 you may specify ``position=n`` where ``n=0`` for the outermost bar,
