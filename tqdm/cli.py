@@ -80,6 +80,19 @@ def posix_pipe(fin, fout, delim=b'\\n', buf_size=256,
             callback(len(tmp))
         # return
 
+    if callback_len and len(delim) == 1:
+        # A single byte can't straddle reads. Count records without storing their contents.
+        pending = False
+        while tmp := fin.read(buf_size):
+            fp_write(tmp)
+            for _ in range(tmp.count(delim)):
+                callback(1)
+            pending = not tmp.endswith(delim)
+        if pending:
+            callback(1)
+        getattr(fout, 'flush', lambda: None)()
+        return
+
     buf = b''
     len_delim = len(delim)
     # n = 0

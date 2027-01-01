@@ -6,7 +6,7 @@ from os import linesep
 
 from pytest import mark, raises
 
-from tqdm.cli import TqdmKeyError, TqdmTypeError, main
+from tqdm.cli import TqdmKeyError, TqdmTypeError, main, posix_pipe
 from tqdm.utils import IS_WIN
 
 
@@ -62,6 +62,23 @@ def test_main_bytes(capsysbinary, monkeypatch):
     out, err = capsysbinary.readouterr()
     assert out == IN_DATA
     assert str(len(IN_DATA)) + "B" in err.decode('U8')
+
+
+@mark.parametrize("data, count", [(b'', 0), (b'long record', 1), (b'a\0\0b\0', 3),
+                                  (b'long record\0\0tail', 3)])
+def test_pipe_streams_delimited_records(data, count):
+    output = BytesIO()
+    updates = []
+
+    class Input(BytesIO):
+        def read(self, size):
+            # Forward each chunk before asking the producer for more data.
+            assert output.tell() == self.tell()
+            return super().read(size)
+
+    posix_pipe(Input(data), output, b'\0', buf_size=3, callback=updates.append)
+    assert output.getvalue() == data
+    assert updates == [1] * count
 
 
 def test_main_bytes_buf_size(monkeypatch):
