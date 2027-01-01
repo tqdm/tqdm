@@ -3,7 +3,7 @@ import os
 import re
 import sys
 from importlib import import_module
-from io import BytesIO, IOBase
+from io import BytesIO, IOBase, StringIO, UnsupportedOperation
 
 from pytest import importorskip, mark, raises, warns
 
@@ -1410,6 +1410,69 @@ def test_file_redirection_writelines_binary():
     tail.clear()
     dummy.write(b"\n")
     assert stream.getvalue() == b"first\nsecond\n"
+
+
+@mark.parametrize("binary", [False, True])
+@mark.parametrize("finish", ["flush", "close"])
+def test_file_redirection_writelines_tail(tmp_path, binary, finish):
+    path = tmp_path / "output"
+    with path.open("wb" if binary else "w", newline=None if binary else "") as stream:
+        dummy = DummyTqdmFile(stream)
+        dummy.writelines([b"one\n", b"two"] if binary else ["one\n", "two"])
+        getattr(dummy, finish)()
+        assert path.read_bytes() == b"one\ntwo"
+        dummy.close()
+        assert stream.closed
+    assert path.read_bytes() == b"one\ntwo"
+
+
+@mark.parametrize("stream_type, prefix, invalid, end", [
+    (StringIO, "ok", b"bad", "\n"),
+    (BytesIO, b"ok", "bad", b"\n"),
+])
+def test_file_redirection_writelines_recovery(stream_type, prefix, invalid, end):
+    stream = stream_type()
+    dummy = DummyTqdmFile(stream)
+    dummy.write(prefix)
+    with raises(TypeError):
+        dummy.writelines([invalid])
+    dummy.write(end)
+    assert stream.getvalue() == prefix + end
+    dummy.writelines([prefix])
+    with raises(TypeError):
+        dummy.write(invalid)
+    dummy.write(end)
+    assert stream.getvalue() == (prefix + end) * 2
+    stream.close()
+    with raises(ValueError):
+        dummy.writelines([])
+
+
+def test_file_redirection_writelines_shared_stream(tmp_file):
+    first = DummyTqdmFile(tmp_file)
+    first.writelines(["tail"])
+    second = DummyTqdmFile(tmp_file)
+    second.flush()
+    assert tmp_file.getvalue() == ""
+    first.flush()
+    first.flush()
+    assert tmp_file.getvalue() == "tail"
+
+
+def test_file_redirection_writelines_buffers():
+    dummy = DummyTqdmFile(BytesIO())
+    with raises(BufferError):
+        dummy.writelines([memoryview(b"abcd")[::2]])
+    dummy.writelines([b"ok\n"])
+    assert dummy.getvalue() == b"ok\n"
+
+
+def test_file_redirection_writelines_read_only(tmp_path):
+    path = tmp_path / "input"
+    path.touch()
+    with path.open("rb") as stream:
+        with raises(UnsupportedOperation):
+            DummyTqdmFile(stream).writelines([b"tail"])
 
 
 def test_external_write(tmp_file):

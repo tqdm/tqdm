@@ -18,7 +18,8 @@ class DummyTqdmFile(ObjectWrapper):
 
     def __init__(self, wrapped):
         super().__init__(wrapped)
-        self._buf = []
+        self.wrapper_setattr("_buf", [])
+        self.wrapper_setattr("_pending_lines", False)
 
     def write(self, x, nolock=False):
         nl = b"\n" if isinstance(x, bytes) else "\n"
@@ -27,24 +28,54 @@ class DummyTqdmFile(ObjectWrapper):
             blank = type(nl)()
             tqdm.write(blank.join(self._buf + [pre, sep]),
                        end=blank, file=self._wrapped, nolock=nolock)
-            self._buf = [post]
+            self._buf[:] = [post]
+            self.wrapper_setattr("_pending_lines", False)
         else:
+            if self._buf and isinstance(self._buf[0], bytes) != isinstance(x, bytes):
+                raise TypeError("cannot mix text and binary fragments")
             self._buf.append(x)
 
     def writelines(self, lines):
+        """Redirect items without adding separators. Flush this wrapper for a final fragment."""
+        stream = self._wrapped
+        if getattr(stream, 'closed', False):
+            raise ValueError("I/O operation on closed file.")
         for line in lines:
             if not isinstance(line, (str, bytes)):
-                # Snapshot other bytes-like objects before buffering partial lines.
-                line = memoryview(line).tobytes()
+                with memoryview(line) as view:
+                    if not view.c_contiguous:
+                        raise BufferError("expected a C-contiguous buffer")
+                    line = view.tobytes()
+            # Let the stream reject invalid fragments before we buffer them.
+            if (b"\n" if isinstance(line, bytes) else "\n") not in line:
+                stream.write(line[:0])
             self.write(line)
+            if line and self._buf[-1]:
+                self.wrapper_setattr("_pending_lines", True)
+
+    def _drain_lines(self, force=False):
+        # Keep ordinary write() fragments buffered until newline or destruction.
+        if self._buf and (force or self._pending_lines):
+            blank = self._buf[0][:0]
+            pending = blank.join(self._buf)
+            if pending:
+                tqdm.write(pending, end=blank, file=self._wrapped)
+            self._buf.clear()
+            self.wrapper_setattr("_pending_lines", False)
+
+    def flush(self):
+        self._drain_lines()
+        return self._wrapped.flush()
+
+    def close(self):
+        self._drain_lines()
+        return self._wrapped.close()
 
     def __del__(self):
-        if self._buf:
-            blank = type(self._buf[0])()
-            try:
-                tqdm.write(blank.join(self._buf), end=blank, file=self._wrapped)
-            except (OSError, ValueError):
-                pass
+        try:
+            self._drain_lines(force=True)
+        except (OSError, ValueError):
+            pass
 
 
 def builtin_iterable(func):
