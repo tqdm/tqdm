@@ -152,9 +152,11 @@ class tqdm_tk(std_tqdm):  # pragma: no cover
         `cancel_callback()` followed by `close()`
         when close/cancel buttons clicked.
         """
-        if self._cancel_callback is not None:
-            self._cancel_callback()
-        self.close()
+        try:
+            if self._cancel_callback is not None:
+                self._cancel_callback()
+        finally:
+            self.close()
 
     def reset(self, total=None):
         """
