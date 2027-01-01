@@ -1566,6 +1566,62 @@ def test_reversed(caperr):
     assert '100%' in err
 
 
+def test_slicing(caperr):
+    """Test slicing tqdm/trange objects (prefix skip, bounded, strided, iterators)."""
+    # Prefix skip preserves total and advances initial/n without skewing rate
+    t = trange(100)[60:]
+    assert t.initial == 60
+    assert t.n == 60
+    assert t.total == 100
+    assert list(t) == list(range(60, 100))
+    assert t.n == 100
+    err = caperr()
+    assert '60%' in err
+    assert '100%' in err
+
+    # Bounded and strided slices update total to sliced length
+    t_bounded = trange(100)[10:30]
+    assert t_bounded.initial == 0
+    assert t_bounded.total == 20
+    assert list(t_bounded) == list(range(10, 30))
+
+    t_strided = trange(20)[::2]
+    assert t_strided.total == 10
+    assert list(t_strided) == list(range(0, 20, 2))
+
+    # Chained prefix slicing
+    t_chained = trange(100)[20:][30:]
+    assert t_chained.initial == 50
+    assert t_chained.total == 100
+    assert list(t_chained) == list(range(50, 100))
+
+    # Non-sequence iterator with explicit total
+    t_iter = tqdm(iter(range(50)), total=50)[20:]
+    assert t_iter.initial == 20
+    assert t_iter.total == 50
+    assert list(t_iter) == list(range(20, 50))
+
+    # Negative-start prefix skip and empty slice
+    t_neg = trange(10)[-3:]
+    assert t_neg.initial == 7
+    assert t_neg.total == 10
+    assert list(t_neg) == [7, 8, 9]
+
+    t_empty = trange(10)[20:]
+    assert t_empty.initial == 10
+    assert t_empty.total == 10
+    assert list(t_empty) == []
+
+    # Disabled bar slicing still yields exact elements
+    assert list(trange(10, disable=True)[3:7]) == [3, 4, 5, 6]
+
+    # Non-slice index and iterable=None raise TypeError
+    with trange(10) as t_bad_idx, raises(TypeError):
+        _ = t_bad_idx[0]
+    with tqdm(total=10) as t_no_iter, raises(TypeError):
+        _ = t_no_iter[1:5]
+
+
 def test_contains(caperr):
     """Test __contains__ doesn't iterate"""
     with tqdm(list(range(9))) as t:

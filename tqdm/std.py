@@ -11,6 +11,7 @@ import sys
 from collections import OrderedDict, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from itertools import islice
 from numbers import Number
 from time import time
 from typing import Optional
@@ -1133,6 +1134,90 @@ class tqdm(Comparable):
             return self.__iter__()
         finally:
             self.iterable = orig
+
+    def __getitem__(self, key):
+        """Support slicing a tqdm-wrapped iterable (e.g. ``trange(100)[50:]``).
+
+        When skipping a prefix with unit step (``[start:]``), ``initial`` and
+        ``n`` are advanced by ``start`` while preserving ``total`` so that
+        rate/ETA estimation is unaffected by skipped items. For bounded or
+        strided slices (e.g. ``[10:30]``, ``[::2]``), ``total`` is updated to
+        the sliced length.
+        """
+        if not isinstance(key, slice):
+            raise TypeError(
+                f"'{type(self).__name__}' object is only subscriptable with slices, "
+                f"not '{type(key).__name__}'")
+        if self.iterable is None:
+            raise TypeError("Cannot slice a tqdm instance without an iterable")
+
+        orig_iterable = self.iterable
+        try:
+            orig_len = len(orig_iterable)
+        except TypeError:
+            orig_len = None
+
+        if hasattr(orig_iterable, '__getitem__'):
+            try:
+                sliced = orig_iterable[key]
+            except TypeError:
+                sliced = islice(orig_iterable, key.start, key.stop, key.step)
+        else:
+            sliced = islice(orig_iterable, key.start, key.stop, key.step)
+
+        self.iterable = sliced
+
+        # Determine whether this is a pure prefix skip (e.g. t[start:])
+        if orig_len is not None:
+            start, stop, step = key.indices(orig_len)
+            is_prefix_skip = (step == 1 and key.stop is None and start > 0)
+            if is_prefix_skip:
+                self.initial += start
+                self.n = self.initial
+                self.last_print_n = self.initial
+            else:
+                try:
+                    self.total = len(sliced)
+                except TypeError:
+                    self.total = len(range(start, stop, step))
+                self.initial = 0
+                self.n = 0
+                self.last_print_n = 0
+        else:
+            start, stop, step = key.start, key.stop, key.step
+            is_prefix_skip = (step in (None, 1) and stop is None and start is not None and start > 0)
+            if is_prefix_skip:
+                if self.total is not None:
+                    skipped = min(start, max(0, self.total - self.initial))
+                else:
+                    skipped = start
+                self.initial += skipped
+                self.n = self.initial
+                self.last_print_n = self.initial
+            else:
+                if self.total is not None:
+                    eff_total = max(0, int(self.total - self.initial))
+                    self.total = len(range(*key.indices(eff_total)))
+                elif stop is not None:
+                    s_start = start or 0
+                    s_step = step or 1
+                    self.total = max(0, (stop - s_start + s_step - 1) // s_step)
+                self.initial = 0
+                self.n = 0
+                self.last_print_n = 0
+
+        if not self.disable:
+            self._ema_dn = EMA(self.smoothing)
+            self._ema_dt = EMA(self.smoothing)
+            self._ema_miniters = EMA(self.smoothing)
+            if self.dynamic_miniters:
+                self.miniters = 1
+            self.last_print_t = self._time()
+            self.start_t = self.last_print_t
+            if not self.gui and self.delay <= 0:
+                self.refresh(lock_args=self.lock_args)
+
+        return self
 
     def __contains__(self, item):
         contains = getattr(self.iterable, '__contains__', None)
