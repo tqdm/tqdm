@@ -4,6 +4,7 @@ Thin wrappers around `concurrent.futures`.
 import sys
 from contextlib import contextmanager
 from operator import length_hint
+from threading import Lock
 
 from ..auto import tqdm as tqdm_auto
 from ..std import TqdmWarning
@@ -68,19 +69,52 @@ class _InterpreterLock:
         self.release()
 
 
+# guards the read-modify-write of the shared class attribute below
+_ensure_lock_guard = Lock()
+# tqdm_class -> [had_lock, original_lock, [installed locks]]
+_ensure_lock_states = {}
+
+
 @contextmanager
 def ensure_lock(tqdm_class, lock_name="", lock=None):
-    """get (create if necessary) and then restore `tqdm_class`'s lock"""
-    old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
-    if lock is None:
-        lock = old_lock or tqdm_class.get_lock()  # maybe create a new lock
-    lock = getattr(lock, lock_name, lock)  # maybe subtype
-    tqdm_class.set_lock(lock)
-    yield lock
-    if old_lock is None:
-        del tqdm_class._lock
-    else:
-        tqdm_class.set_lock(old_lock)
+    """get (create if necessary) and then restore `tqdm_class`'s lock
+
+    The lock is installed on the class for the duration of the context and the
+    previous value is restored afterwards. Overlapping contexts are tracked per
+    class, so each caller sees the lock it asked for while it runs and the class
+    attribute is left as it was found once the last one exits.
+    """
+    with _ensure_lock_guard:
+        state = _ensure_lock_states.get(tqdm_class)
+        if state is None:
+            old_lock = getattr(tqdm_class, '_lock', None)  # don't create a new lock
+            state = _ensure_lock_states[tqdm_class] = [old_lock is not None, old_lock, []]
+        if lock is None:
+            # maybe reuse the innermost installed lock, else create a new one
+            lock = state[2][-1] if state[2] else (state[1] or tqdm_class.get_lock())
+        lock = getattr(lock, lock_name, lock)  # maybe subtype
+        state[2].append(lock)
+        tqdm_class.set_lock(lock)
+    try:
+        yield lock
+    finally:
+        with _ensure_lock_guard:
+            locks = state[2]
+            for idx in range(len(locks) - 1, -1, -1):
+                if locks[idx] is lock:
+                    del locks[idx]
+                    break
+            if locks:
+                tqdm_class.set_lock(locks[-1])
+            else:
+                del _ensure_lock_states[tqdm_class]
+                if state[0]:
+                    tqdm_class.set_lock(state[1])
+                else:
+                    try:
+                        del tqdm_class._lock
+                    except AttributeError:  # pragma: no cover
+                        pass
 
 
 def _get_interpreter_init(tqdm_class, lock_queue_id):
