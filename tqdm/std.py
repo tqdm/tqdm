@@ -1135,8 +1135,60 @@ class tqdm(Comparable):
         finally:
             self.iterable = orig
 
+    def _slice_iterable(self, key):
+        """Return ``(sliced_iterable, orig_len)`` for ``key``."""
+        orig_iterable = self.iterable
+        try:
+            orig_len = len(orig_iterable)
+        except TypeError:
+            orig_len = None
+
+        if hasattr(orig_iterable, '__getitem__'):
+            try:
+                return orig_iterable[key], orig_len
+            except TypeError:
+                pass
+        return islice(orig_iterable, key.start, key.stop, key.step), orig_len
+
+    def _advance_prefix(self, skipped):
+        """Advance ``initial``, ``n``, and ``last_print_n`` after a prefix skip."""
+        self.initial += skipped
+        self.n = self.initial
+        self.last_print_n = self.initial
+
+    def _apply_sized_slice(self, key, sliced, orig_len):
+        """Update counters when slicing an iterable with a known length."""
+        start, stop, step = key.indices(orig_len)
+        if step == 1 and key.stop is None and start > 0:
+            self._advance_prefix(start)
+            return
+        try:
+            self.total = len(sliced)
+        except TypeError:
+            self.total = len(range(start, stop, step))
+        self.initial = self.n = self.last_print_n = 0
+
+    def _apply_unsized_slice(self, key):
+        """Update counters when slicing an iterator without ``__len__``."""
+        start, stop, step = key.start, key.stop, key.step
+        if step in (None, 1) and stop is None and bool(start and start > 0):
+            skipped = (
+                min(start, max(0, self.total - self.initial))
+                if self.total is not None else start)
+            self._advance_prefix(skipped)
+            return
+        if self.total is not None:
+            eff_total = max(0, int(self.total - self.initial))
+            self.total = len(range(*key.indices(eff_total)))
+        elif stop is not None:
+            s_start = start or 0
+            s_step = step or 1
+            self.total = max(0, (stop - s_start + s_step - 1) // s_step)
+        self.initial = self.n = self.last_print_n = 0
+
     def __getitem__(self, key):
-        """Support slicing a tqdm-wrapped iterable (e.g. ``trange(100)[50:]``).
+        """
+        Support slicing a tqdm-wrapped iterable (e.g. ``trange(100)[50:]``).
 
         When skipping a prefix with unit step (``[start:]``), ``initial`` and
         ``n`` are advanced by ``start`` while preserving ``total`` so that
@@ -1151,60 +1203,12 @@ class tqdm(Comparable):
         if self.iterable is None:
             raise TypeError("Cannot slice a tqdm instance without an iterable")
 
-        orig_iterable = self.iterable
-        try:
-            orig_len = len(orig_iterable)
-        except TypeError:
-            orig_len = None
-
-        if hasattr(orig_iterable, '__getitem__'):
-            try:
-                sliced = orig_iterable[key]
-            except TypeError:
-                sliced = islice(orig_iterable, key.start, key.stop, key.step)
-        else:
-            sliced = islice(orig_iterable, key.start, key.stop, key.step)
-
+        sliced, orig_len = self._slice_iterable(key)
         self.iterable = sliced
-
-        # Determine whether this is a pure prefix skip (e.g. t[start:])
         if orig_len is not None:
-            start, stop, step = key.indices(orig_len)
-            is_prefix_skip = (step == 1 and key.stop is None and start > 0)
-            if is_prefix_skip:
-                self.initial += start
-                self.n = self.initial
-                self.last_print_n = self.initial
-            else:
-                try:
-                    self.total = len(sliced)
-                except TypeError:
-                    self.total = len(range(start, stop, step))
-                self.initial = 0
-                self.n = 0
-                self.last_print_n = 0
+            self._apply_sized_slice(key, sliced, orig_len)
         else:
-            start, stop, step = key.start, key.stop, key.step
-            is_prefix_skip = step in (None, 1) and stop is None and bool(start and start > 0)
-            if is_prefix_skip:
-                if self.total is not None:
-                    skipped = min(start, max(0, self.total - self.initial))
-                else:
-                    skipped = start
-                self.initial += skipped
-                self.n = self.initial
-                self.last_print_n = self.initial
-            else:
-                if self.total is not None:
-                    eff_total = max(0, int(self.total - self.initial))
-                    self.total = len(range(*key.indices(eff_total)))
-                elif stop is not None:
-                    s_start = start or 0
-                    s_step = step or 1
-                    self.total = max(0, (stop - s_start + s_step - 1) // s_step)
-                self.initial = 0
-                self.n = 0
-                self.last_print_n = 0
+            self._apply_unsized_slice(key)
 
         if not self.disable:
             self._ema_dn = EMA(self.smoothing)
