@@ -1185,7 +1185,7 @@ class tqdm(Comparable):
                 self.last_print_n = 0
         else:
             start, stop, step = key.start, key.stop, key.step
-            is_prefix_skip = (step in (None, 1) and stop is None and start is not None and start > 0)
+            is_prefix_skip = step in (None, 1) and stop is None and bool(start and start > 0)
             if is_prefix_skip:
                 if self.total is not None:
                     skipped = min(start, max(0, self.total - self.initial))

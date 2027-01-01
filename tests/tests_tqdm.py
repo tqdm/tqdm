@@ -1617,9 +1617,9 @@ def test_slicing(caperr):
 
     # Non-slice index and iterable=None raise TypeError
     with trange(10) as t_bad_idx, raises(TypeError):
-        _ = t_bad_idx[0]
+        t_bad_idx[0]
     with tqdm(total=10) as t_no_iter, raises(TypeError):
-        _ = t_no_iter[1:5]
+        t_no_iter[1:5]
 
 
 def test_contains(caperr):
