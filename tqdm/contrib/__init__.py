@@ -31,6 +31,13 @@ class DummyTqdmFile(ObjectWrapper):
         else:
             self._buf.append(x)
 
+    def writelines(self, lines):
+        for line in lines:
+            if not isinstance(line, (str, bytes)):
+                # Snapshot other bytes-like objects before buffering partial lines.
+                line = memoryview(line).tobytes()
+            self.write(line)
+
     def __del__(self):
         if self._buf:
             blank = type(self._buf[0])()

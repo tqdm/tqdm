@@ -1391,6 +1391,27 @@ def test_file_redirection(tmp_file, monkeypatch):
     assert "3/3" in res
 
 
+def test_file_redirection_writelines(tmp_file):
+    dummy = DummyTqdmFile(tmp_file)
+    with tqdm(total=1, file=tmp_file, bar_format='{n}/{total}'):
+        dummy.write("fir")
+        dummy.writelines(iter(["st\n", "second\n", "thi"]))
+        assert squash_ctrlchars(tmp_file.getvalue()) == ["first", "second", "0/1"]
+        dummy.write("rd\n")
+        assert squash_ctrlchars(tmp_file.getvalue()) == ["first", "second", "third", "0/1"]
+
+
+def test_file_redirection_writelines_binary():
+    stream = BytesIO()
+    dummy = DummyTqdmFile(stream)
+    tail = bytearray(b"second")
+    dummy.writelines([memoryview(b"first\n"), tail])
+    assert stream.getvalue() == b"first\n"
+    tail.clear()
+    dummy.write(b"\n")
+    assert stream.getvalue() == b"first\nsecond\n"
+
+
 def test_external_write(tmp_file):
     # Redirect stdout to tqdm.write()
     for _ in trange(3, file=tmp_file):
