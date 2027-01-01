@@ -96,3 +96,63 @@ def test_chunksize_warning(iterables, should_warn, monkeypatch):
             process_map(dummy_func, *iterables)
     else:
         process_map(dummy_func, *iterables)
+
+
+def test_ensure_lock_overlapping_contexts():
+    """Overlapping `ensure_lock` contexts must not corrupt the class lock (#2076)"""
+    from threading import Event, RLock, Thread
+
+    from tqdm.auto import tqdm as tqdm_auto
+    from tqdm.contrib.concurrent import ensure_lock
+
+    original = tqdm_auto.get_lock()
+    lock_a, lock_b = RLock(), RLock()
+    a_entered, b_entered, a_exited = Event(), Event(), Event()
+    seen = {}
+
+    def thread_a():
+        with ensure_lock(tqdm_auto, lock=lock_a) as yielded:
+            seen["a"] = yielded
+            a_entered.set()
+            assert b_entered.wait(10)
+        a_exited.set()
+
+    def thread_b():
+        assert a_entered.wait(10)
+        with ensure_lock(tqdm_auto, lock=lock_b) as yielded:
+            seen["b"] = yielded
+            b_entered.set()
+            assert a_exited.wait(10)
+            seen["during_b"] = tqdm_auto._lock
+        seen["after_b"] = tqdm_auto._lock
+
+    threads = [Thread(target=thread_a), Thread(target=thread_b)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert seen["a"] is lock_a
+    assert seen["b"] is lock_b
+    # the inner context keeps its own lock even after the outer one exits
+    assert seen["during_b"] is lock_b
+    # and the original lock is restored once every context has exited
+    assert seen["after_b"] is original
+
+
+def test_ensure_lock_restores_on_exception():
+    """`ensure_lock` must restore the previous lock when the body raises"""
+    from threading import RLock
+
+    from tqdm.auto import tqdm as tqdm_auto
+    from tqdm.contrib.concurrent import ensure_lock
+
+    original = tqdm_auto.get_lock()
+    lock = RLock()
+    try:
+        with ensure_lock(tqdm_auto, lock=lock):
+            assert tqdm_auto._lock is lock
+            raise RuntimeError('boom')
+    except RuntimeError:
+        pass
+    assert tqdm_auto._lock is original
