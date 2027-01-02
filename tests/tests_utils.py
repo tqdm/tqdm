@@ -2,9 +2,9 @@ from ast import literal_eval
 from collections import defaultdict
 from typing import Optional
 
-from pytest import warns
+from pytest import raises, warns
 
-from tqdm.utils import envwrap
+from tqdm.utils import ObjectWrapper, envwrap
 
 
 def test_envwrap_none_default(monkeypatch):
@@ -134,3 +134,19 @@ def test_envwrap_bool(monkeypatch):
         return default_true, default_false, annotated, fallback
 
     assert (False, True, False, True) == func()
+
+
+def test_object_wrapper_getattr():
+    class Target:
+        target_only = "from_target"
+        shared = "from_target"
+
+    wrapper = ObjectWrapper(Target())
+    wrapper.wrapper_setattr("wrapper_only", "from_wrapper")
+    wrapper.wrapper_setattr("shared", "from_wrapper")
+
+    assert wrapper.target_only == "from_target"
+    assert wrapper.wrapper_getattr("wrapper_only") == "from_wrapper"
+    assert wrapper.wrapper_getattr("shared") == "from_wrapper"
+    with raises(AttributeError):
+        wrapper.wrapper_getattr("target_only")
