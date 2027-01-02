@@ -1152,6 +1152,8 @@ class tqdm(Comparable):
             warn("AttributeError ignored", TqdmWarning, stacklevel=2)
 
     def __del__(self):
+        if sys.is_finalizing():
+            return
         self.close()
 
     def __str__(self):
