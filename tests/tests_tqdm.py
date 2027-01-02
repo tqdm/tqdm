@@ -254,6 +254,10 @@ def test_format_meter():
     assert len(format_meter(1, None, 12, ncols=10)) == 10
     # no trimming when ncols=0 or None
     assert format_meter(1, 100, 12, ncols=None, bar_format="{desc}", prefix=long_desc) == long_desc
+    assert format_meter(1, 100, 12, ncols=0, bar_format="{desc}", prefix=long_desc) == long_desc
+    assert format_meter(1, 100, 12, ncols=0, bar_format="{desc}", prefix="hello") == "hello"
+    assert format_meter(5, 10, 1, ncols=0, bar_format="{n}/{total}") == "5/10"
+    assert format_meter(1, 100, 12, ncols=0, bar_format="{desc}: {n}/{total}") == "1/100"
     assert format_meter(1, None, 12, ncols=0, bar_format="{desc}", prefix=long_desc) == long_desc
 
 
