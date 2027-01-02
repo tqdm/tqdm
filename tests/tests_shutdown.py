@@ -31,7 +31,7 @@ def test_pytest_parametrize_shutdown(tmp_path):
     env = os.environ.copy()
     pythonpath = env.get("PYTHONPATH")
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (package_root, pythonpath)))
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603
         [
             sys.executable,
             "-m",
