@@ -161,10 +161,7 @@ class ObjectWrapper:
 
     def wrapper_getattr(self, name):
         """Actual `self.getattr` rather than self._wrapped.getattr"""
-        try:
-            return object.__getattr__(self, name)
-        except AttributeError:  # py2
-            return getattr(self, name)
+        return object.__getattribute__(self, name)
 
     def wrapper_setattr(self, name, value):
         """Actual `self.setattr` rather than self._wrapped.setattr"""
