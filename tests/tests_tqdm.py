@@ -940,6 +940,36 @@ def test_disabled_unpause(capsys):
     assert out == '  0%|          | 0/10 [00:00<?, ?it/s]\n'
 
 
+def test_unpause_iter(caperr):
+    """Test unpause inside iteration does not double-count or stall progress."""
+    timer = DiscreteTimer()
+    t = trange(100, mininterval=0.1, miniters=1, ascii=True)
+    cpu_timify(t, timer)
+    for i in t:
+        if i == 49:
+            timer.sleep(10.0)
+            t.unpause()
+        elif i >= 50:
+            timer.sleep(0.2)
+    err = caperr()
+    assert '101it' not in err
+    assert '| 51/100 ' in err
+    assert '| 52/100 ' in err
+
+    timer = DiscreteTimer()
+    t_delay = trange(10, mininterval=0.1, miniters=1, delay=1.0, ascii=True)
+    cpu_timify(t_delay, timer)
+    for i in t_delay:
+        if i == 0:
+            timer.sleep(2.0)
+            t_delay.unpause()
+        else:
+            timer.sleep(0.2)
+    err_delay = caperr()
+    assert '15it' not in err_delay
+    assert '| 10/10 ' in err_delay
+
+
 def test_reset(caperr):
     with tqdm(total=10, miniters=1, mininterval=0, maxinterval=0) as t:
         t.update(9)
